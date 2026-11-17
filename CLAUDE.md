@@ -42,11 +42,15 @@ docker run -d --name phorm -p 8080:8080 phelger/phorm
 - `ApiGetVersion` — GET `/api/get/version` — major and minor version only (no micro version, no token); JSON by default, `major.minor` with `Accept: text/plain`
 - `ApiPostDetermineDocDetails` — POST `/api/determinedoctype` — auto-detect document format
 - `ApiPostDetermineDocTypeAndValidate` — POST `/api/dd_and_validate` — detect + validate in one call
+- `ApiGetAdminRepositories` — GET `/api/admin/repositories` — status of the external repositories (admin token)
+- `ApiPostAdminReloadRepositories` — POST `/api/admin/repositories/reload` — atomically reload the external repositories; on any error the previous state is kept (admin token)
+- The admin APIs are only registered if `phorm.api.admin.token` is set; `AbstractAPIInvoker.verifyAdminAuthOrSetForbidden` checks `X-Token` against it
 - `ApiPostHybridValidate` — POST `/api/hybrid_validate` — validate a ZUGFeRD / Factur-X hybrid PDF: PDF carrier via kaltblut, then the embedded XML (optional `?country=DE|FR|OTHER`); the BT-24 of the embedded XML is checked against the XMP profile (`EHybridSpecificationID`), and any problem with the embedded XML is reported in a `hybrid-embedded-xml` layer
 
 ### Core Components
-- `AppValidator` (`validation/`) — static registry of all `ValidationExecutorSet` instances; loads all phive-rules and phive-rules-legacy in a static initialiser on first use of the class; `AppWebAppListener` triggers that in a background thread (`AppValidatorReadiness.startLoadingInBackground`), so the startup is not delayed
+- `AppValidator` (`validation/`) — static registry of all `ValidationExecutorSet` instances; loads all phive-rules and phive-rules-legacy in a static initialiser on first use of the class. The external repositories (`phorm.repositories.file`) are loaded explicitly via `AppValidator.initExternalRepositories ()` from `AppWebAppListener.initGlobalSettings ()`; any error throws and aborts the startup. `loadExternalRepositories` swaps the external VES atomically under a read-write lock that also guards all registry lookups. The built-in VES loading is triggered by `AppWebAppListener` in a background thread (`AppValidatorReadiness.startLoadingInBackground`)
 - `AppValidatorReadiness` (`validation/`) — non-blocking readiness flag, set at the end of the `AppValidator` static initialiser; it is a separate class, because touching `AppValidator` blocks until all VES are loaded
+- `repo/` — `ExternalVESLoader` reads the ph-diver repository configuration (`ph-diver-repo-config`, namespace `urn:fdc:com:helger:diver:repoconfig:v1.0`) and loads all VES eagerly with phive's `VESLoader` (one per repository, so `requires` only resolve within one repository); `RepositoryVESEnumerator` finds the VES via the top-level ToC (`toptoc="diver-xml"` is required). Only `localfs` repositories, only XSD/Schematron VES; duplicate VESIDs (between repositories or against built-ins) are errors
 - `PhormDDD` (`ddd/`) — document details determination using the `ddd` library
 - `AppConfig` — typed access to `application.properties` settings
 - `AppWebAppListener` (`servlet/`) — application lifecycle initialization (extends Photon's `WebAppListener`)
@@ -64,7 +68,7 @@ docker run -d --name phorm -p 8080:8080 phelger/phorm
 - `application.docker.properties` — Docker-specific overrides
 - Config lookup rules: https://github.com/phax/ph-commons/wiki/ph-config
 
-Key settings: `phorm.api.requiredtoken` (X-Token auth value), `phorm.api.response.onfailure.http400`, `webapp.datapath` (default: `conf/`).
+Key settings: `phorm.api.requiredtoken` (X-Token auth value), `phorm.api.admin.token` (admin API X-Token value; admin API disabled if empty), `phorm.repositories.file` (external repository XML; none if empty), `phorm.api.response.onfailure.http400`, `webapp.datapath` (default: `conf/`).
 
 ## Code Conventions
 
