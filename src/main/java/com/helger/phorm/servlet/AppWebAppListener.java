@@ -34,8 +34,10 @@ import com.helger.phorm.AppErrorHandler;
 import com.helger.phorm.AppMetaManager;
 import com.helger.phorm.AppSecurity;
 import com.helger.phorm.CApp;
+import com.helger.phorm.api.ApiGetAdminRepositories;
 import com.helger.phorm.api.ApiGetAllVESIDs;
 import com.helger.phorm.api.ApiGetVersion;
+import com.helger.phorm.api.ApiPostAdminReloadRepositories;
 import com.helger.phorm.api.ApiPostDetermineDocDetails;
 import com.helger.phorm.api.ApiPostDetermineDocTypeAndValidate;
 import com.helger.phorm.api.ApiPostHybridValidate;
@@ -226,7 +228,8 @@ public final class AppWebAppListener extends WebAppListener
     AppErrorHandler.doSetup ();
     AppMetaManager.getInstance ();
 
-    // Load all VES without delaying the startup - "/ready" reports when it is done
+    // Load all built-in VES and the external repositories without delaying the startup - "/ready"
+    // reports when it is done
     AppValidatorReadiness.startLoadingInBackground ();
   }
 
@@ -240,5 +243,15 @@ public final class AppWebAppListener extends WebAppListener
     aAPIRegistry.registerAPI (new APIDescriptor (APIPath.get ("/get/vesids"), ApiGetAllVESIDs.class));
     aAPIRegistry.registerAPI (new APIDescriptor (APIPath.get ("/get/version"), ApiGetVersion.class));
     aAPIRegistry.registerAPI (new APIDescriptor (APIPath.post ("/determinedoctype"), ApiPostDetermineDocDetails.class));
+
+    // The admin API is only available if an admin token is configured
+    if (StringHelper.isNotEmpty (AppConfig.getAdminToken ()))
+    {
+      aAPIRegistry.registerAPI (new APIDescriptor (APIPath.get ("/admin/repositories"), ApiGetAdminRepositories.class));
+      aAPIRegistry.registerAPI (new APIDescriptor (APIPath.post ("/admin/repositories/reload"),
+                                                   ApiPostAdminReloadRepositories.class));
+    }
+    else
+      LOGGER.info ("The admin API is disabled, because 'phorm.api.admin.token' is not set");
   }
 }

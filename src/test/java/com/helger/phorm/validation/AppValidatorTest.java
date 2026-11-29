@@ -16,6 +16,7 @@
  */
 package com.helger.phorm.validation;
 
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -33,7 +34,24 @@ public class AppValidatorTest
   {
     // Make sure the registrations all work
     assertNotNull (AppValidator.getAllVESSorted ());
-    // Loading all VES makes phorm ready
+    // Loading all VES and the (not configured) external repositories makes phorm ready
+    assertTrue (AppValidatorReadiness.loadAllVES ());
+    assertTrue (AppValidatorReadiness.isReady ());
+  }
+
+  @Test
+  public void testReadinessAfterReload ()
+  {
+    assertTrue (AppValidatorReadiness.loadAllVES ());
+    try
+    {
+      AppValidatorReadiness.onExternalRepositoriesReloaded (false);
+      assertFalse (AppValidatorReadiness.isReady ());
+    }
+    finally
+    {
+      AppValidatorReadiness.onExternalRepositoriesReloaded (true);
+    }
     assertTrue (AppValidatorReadiness.isReady ());
   }
 }

@@ -62,6 +62,7 @@
   </developers>
   
   <properties>
+    <java.version>21</java.version>
     <log4j.version>2.26.1</log4j.version>
     <opentelemetry.version>1.68.0</opentelemetry.version>
 
@@ -137,7 +138,7 @@
       </dependency>
       <dependency>
         <groupId>com.helger.diver</groupId>
-        <artifactId>ph-diver-parent-pom</artifactId>
+        <artifactId>ph-diver-bom</artifactId>
         <version>4.5.0</version>
         <type>pom</type>
         <scope>import</scope>
@@ -256,6 +257,10 @@
     <dependency>
       <groupId>com.helger.phive</groupId>
       <artifactId>phive-ves-engine</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.helger.diver</groupId>
+      <artifactId>ph-diver-repo-config</artifactId>
     </dependency>
 
     <!-- Telemetry: ph-telemetry facade + OTel binding + SDK + OTLP exporter. The WAR ships
