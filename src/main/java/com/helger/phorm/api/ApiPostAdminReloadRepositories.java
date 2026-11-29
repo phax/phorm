@@ -42,13 +42,15 @@ import com.helger.phive.result.json.PhiveJsonHelper;
 import com.helger.phorm.AppConfig;
 import com.helger.phorm.CApp;
 import com.helger.phorm.validation.AppValidator;
+import com.helger.phorm.validation.AppValidatorReadiness;
 import com.helger.photon.api.IAPIDescriptor;
 import com.helger.photon.app.PhotonUnifiedResponse;
 import com.helger.web.scope.IRequestWebScopeWithoutResponse;
 
 /**
  * Admin API: reload the external repositories from the configured repository configuration file.
- * If anything fails, the previously loaded VES stay active.
+ * If anything fails, the previously loaded VES stay active. The readiness is set according to the
+ * result.
  *
  * @author Philip Helger
  * @since 2.3.0
@@ -94,6 +96,7 @@ public class ApiPostAdminReloadRepositories extends AbstractAPIInvoker
     LOGGER.info (sLogPrefix + "Reloading the external repositories");
     final ESuccess eSuccess = AppValidator.loadExternalRepositories (AppValidator.getConfiguredRepositoriesFile (),
                                                                      aErrorList);
+    AppValidatorReadiness.onExternalRepositoriesReloaded (eSuccess.isSuccess ());
     CommonAPIInvoker.invoke (aJson, () -> {
       aJson.add (CPhiveJson.JSON_SUCCESS, eSuccess.isSuccess ());
       if (eSuccess.isSuccess ())
@@ -115,7 +118,7 @@ public class ApiPostAdminReloadRepositories extends AbstractAPIInvoker
     if (eSuccess.isSuccess ())
       LOGGER.info (sLogPrefix + "Successfully reloaded the external repositories");
     else
-      LOGGER.error (sLogPrefix + "Failed to reload the external repositories - keeping the previous state");
+      LOGGER.error (sLogPrefix + "Failed to reload the external repositories - keeping the previous state, but phorm is not ready");
 
     if (AppConfig.isLogResponsePayload ())
     {

@@ -90,7 +90,6 @@ public class AppValidator
     // Same instances, so no additional memory for the rules is needed
     for (final IValidationExecutorSet <IValidationSourceXML> aVES : VESREG.getAll ())
       BUILTIN_VESREG.registerValidationExecutorSet (aVES);
-    AppValidatorReadiness.markReady ();
   }
 
   private AppValidator ()
@@ -317,10 +316,10 @@ public class AppValidator
 
   /**
    * Load the external repositories as configured in <code>phorm.repositories.file</code>. Called
-   * once on application startup.
+   * once after the application startup by {@link AppValidatorReadiness}.
    *
    * @throws InitializationException
-   *         if loading failed. This aborts the startup.
+   *         if loading failed. Phorm does not become ready in that case.
    * @since 2.3.0
    */
   public static void initExternalRepositories ()

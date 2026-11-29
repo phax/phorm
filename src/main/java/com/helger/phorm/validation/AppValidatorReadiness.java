@@ -20,10 +20,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.helger.annotation.concurrent.ThreadSafe;
+import com.helger.annotation.style.VisibleForTesting;
 
 /**
  * The readiness state of {@link AppValidator}. This is a separate class, because accessing
- * {@link AppValidator} triggers the loading of all VES and blocks until it is finished.
+ * {@link AppValidator} triggers the loading of all built-in VES and blocks until it is finished.
+ * Phorm is ready, after the built-in VES and the external repositories were loaded successfully. A
+ * reload of the external repositories sets the readiness according to its result.
  *
  * @author Philip Helger
  * @since 2.2.18
@@ -38,12 +41,9 @@ public final class AppValidatorReadiness
   private AppValidatorReadiness ()
   {}
 
-  /**
-   * Called by {@link AppValidator} after all VES were loaded.
-   */
-  static void markReady ()
+  private static void _setReady (final boolean bReady)
   {
-    s_bReady = true;
+    s_bReady = bReady;
   }
 
   /**
@@ -56,25 +56,61 @@ public final class AppValidatorReadiness
   }
 
   /**
-   * Start loading all VES of {@link AppValidator} in a background thread, so that the application
-   * startup is not delayed and the readiness changes to <code>true</code> without a validation
-   * request. Requests arriving before the loading has finished wait for it.
+   * Load all built-in VES of {@link AppValidator} and afterwards the external repositories
+   * configured in <code>phorm.repositories.file</code>. Only if both succeed, the readiness changes
+   * to <code>true</code>. Any error is logged and the readiness stays <code>false</code>.
+   *
+   * @return <code>true</code> if everything was loaded, <code>false</code> if not.
+   */
+  @VisibleForTesting
+  static boolean loadAllVES ()
+  {
+    try
+    {
+      LOGGER.info ("Starting to load all VES");
+      final int nCount = AppValidator.getAllVES ().size ();
+      LOGGER.info ("Finished loading " + nCount + " built-in VES");
+
+      // Throws an InitializationException on error
+      AppValidator.initExternalRepositories ();
+
+      _setReady (true);
+      return true;
+    }
+    catch (final LinkageError | RuntimeException ex)
+    {
+      // E.g. an ExceptionInInitializerError of the built-in VES or an InitializationException of
+      // the external repositories - the readiness stays false
+      LOGGER.error ("Failed to load the VES - phorm is not ready", ex);
+      return false;
+    }
+  }
+
+  /**
+   * Called after the external repositories were reloaded via the admin API. A successful reload
+   * makes phorm ready, a failed reload makes phorm not ready - even though the previously loaded VES
+   * stay active.
+   *
+   * @param bSuccess
+   *        <code>true</code> if the reload succeeded, <code>false</code> if not.
+   * @since 2.3.0
+   */
+  public static void onExternalRepositoriesReloaded (final boolean bSuccess)
+  {
+    if (bSuccess != s_bReady)
+      LOGGER.info ("Readiness changes to '" + bSuccess + "' after reloading the external repositories");
+    _setReady (bSuccess);
+  }
+
+  /**
+   * Start loading all built-in VES and the external repositories in a background thread, so that
+   * the application startup is not delayed and the readiness changes to <code>true</code> without
+   * a validation request. Requests arriving before the loading of the built-in VES has finished
+   * wait for it.
    */
   public static void startLoadingInBackground ()
   {
-    final Thread aThread = new Thread ( () -> {
-      try
-      {
-        LOGGER.info ("Starting to load all VES");
-        final int nCount = AppValidator.getAllVES ().size ();
-        LOGGER.info ("Finished loading " + nCount + " VES");
-      }
-      catch (final LinkageError ex)
-      {
-        // E.g. an ExceptionInInitializerError - the readiness stays false
-        LOGGER.error ("Failed to load the VES - phorm is not ready", ex);
-      }
-    }, "phorm-ves-loader");
+    final Thread aThread = new Thread (AppValidatorReadiness::loadAllVES, "phorm-ves-loader");
     aThread.setDaemon (true);
     aThread.start ();
   }

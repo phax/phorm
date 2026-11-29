@@ -43,7 +43,6 @@ import com.helger.phorm.api.ApiPostDetermineDocTypeAndValidate;
 import com.helger.phorm.api.ApiPostHybridValidate;
 import com.helger.phorm.api.ApiPostValidate;
 import com.helger.phorm.telemetry.PhormMetrics;
-import com.helger.phorm.validation.AppValidator;
 import com.helger.phorm.validation.AppValidatorReadiness;
 import com.helger.photon.api.APIDescriptor;
 import com.helger.photon.api.APIPath;
@@ -180,9 +179,6 @@ public final class AppWebAppListener extends WebAppListener
     {
       LOGGER.info ("OpenTelemetry SDK is disabled (set 'phorm.telemetry.enabled=true' to enable)");
     }
-
-    // Load the external repositories - any error aborts the startup
-    AppValidator.initExternalRepositories ();
   }
 
   @Override
@@ -232,7 +228,8 @@ public final class AppWebAppListener extends WebAppListener
     AppErrorHandler.doSetup ();
     AppMetaManager.getInstance ();
 
-    // Load all VES without delaying the startup - "/ready" reports when it is done
+    // Load all built-in VES and the external repositories without delaying the startup - "/ready"
+    // reports when it is done
     AppValidatorReadiness.startLoadingInBackground ();
   }
 
