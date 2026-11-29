@@ -81,7 +81,7 @@ public final class PhormMetrics
   /**
    * Loads of the external repositories, by outcome.
    *
-   * @since 2.3.0
+   * @since 3.0.0
    */
   public static final ITelemetryCounter REPOSITORY_LOADS = TelemetryMetrics.counter ("phorm.repositories.loads",
                                                                                      "Loads of the external repositories",

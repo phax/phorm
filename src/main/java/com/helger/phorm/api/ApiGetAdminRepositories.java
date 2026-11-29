@@ -45,7 +45,7 @@ import com.helger.web.scope.IRequestWebScopeWithoutResponse;
  * Admin API: get the external repositories and the VES loaded from them
  *
  * @author Philip Helger
- * @since 2.3.0
+ * @since 3.0.0
  */
 public class ApiGetAdminRepositories extends AbstractAPIInvoker
 {

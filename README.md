@@ -235,7 +235,7 @@ The service offers the following REST APIs below `/api`.
   * Requires the HTTP header `X-Token` to have the configured value (see below for `phorm.api.requiredtoken`)
   * If the HTTP Request Header `Accept` with value `application/xml` is present, the result is an XML structure.
     If the HTTP Request Header `Accept` with value `text/html` is present, the result is an HTML file.
-    If the HTTP Request Header `Accept` with value `application/pdf` is present, the result is a PDF file (since v2.3.0).
+    If the HTTP Request Header `Accept` with value `application/pdf` is present, the result is a PDF file (since v3.0.0).
     Else the result is a JSON structure.
   * Test invocation (replace `XXX` with real token):
     * `curl -X POST -H "Content-Type: application/xml" -H "X-Token: XXX" -d @src/test/resources/testfiles/peppol-bis3/base-example.xml http://localhost:8080/api/validate/eu.peppol.bis3:invoice:latest`
@@ -298,7 +298,7 @@ The service offers the following REST APIs below `/api`.
   * Requires the HTTP header `X-Token` to have the configured value (see below for `phorm.api.requiredtoken`)
   * If the HTTP Request Header `Accept` with value `application/xml` is present, the result is an XML structure.
     If the HTTP Request Header `Accept` with value `text/html` is present, the result is an HTML file.
-    If the HTTP Request Header `Accept` with value `application/pdf` is present, the result is a PDF file (since v2.3.0).
+    If the HTTP Request Header `Accept` with value `application/pdf` is present, the result is a PDF file (since v3.0.0).
     Else the result is a JSON structure.
   * Test invocation (replace `XXX` with real token):
     * `curl -X POST -H "Content-Type: application/xml" -H "X-Token: XXX" -d @src/test/resources/testfiles/peppol-bis3/base-example.xml http://localhost:8080/api/dd_and_validate/`
@@ -407,14 +407,9 @@ try (final PhormClient aClient = PhormClient.builder ()
 }
 ```
 
-<<<<<<< HEAD
-* Requires Java 17 or newer, like Phorm itself
+* Requires Java 17 or newer
 * Covers all five REST APIs listed above, in the JSON, XML and HTML representation, and the three validation APIs
   also as PDF (since phorm-client 1.1.0)
-=======
-* Requires Java 17 or newer
-* Covers all five REST APIs listed above, in the JSON, XML and HTML representation
->>>>>>> branch 'main' of https://github.com/phax/phorm
 * Returns the regular phive `ValidationResultList` and [ddd](https://github.com/phax/ddd) `DocumentDetails`
   object models, and keeps the unparsed HTTP response reachable for everything the typed model does not cover
 * A content wise invalid document is a regular result and not an error, so the findings of an HTTP 400 answer
@@ -475,7 +470,7 @@ The repositories are described in an XML file, referenced by `phorm.repositories
 * Only the repository type `localfs` (local file system) is supported. A relative `basedir` is resolved against the directory of the XML file
 * Each repository must have a top-level ToC (`toptoc="diver-xml"`, i.e. the file `toptoc-diver.xml`), because all VES of a repository are found via the top-level ToC and the ToC per artifact
 * A VES may require (`requires` / `partialRequires`) other VES from the same repository and built-in VES. The repository of the requiring VES is searched first; pseudo versions such as `latest` are resolved within the repository and then within the built-in VES. VES of other external repositories can't be required. A required VES that is found neither in the repository nor in the built-in VES is an error
-* Deployment note: an external repository with VES requiring a built-in VES needs Phorm 2.3.0 or later - older versions refuse to start or reload
+* Deployment note: an external repository with VES requiring a built-in VES needs Phorm 3.0.0 or later - older versions refuse to start or reload
 * Only VES using XML Schema and/or Schematron are supported
 * All VES are loaded directly after the startup in the background, after the built-in VES. Any problem is logged and Phorm does not become ready - `/ready` keeps replying with HTTP 503 until a reload succeeds: an invalid XML file, a repository that can't be created, a VES that can't be loaded (including its required VES), and a VESID that is contained in more than one repository or that is already a built-in VESID
 * The loaded VES are used by `/api/validate/{vesid}` exactly like the built-in ones. They are not considered by the document type detection of `/api/determinedoctype`, `/api/dd_and_validate` and `/api/hybrid_validate`
@@ -593,9 +588,12 @@ As an alternative to using `private-application.properties` you may also conside
 
 # News and noteworthy
 
-v2.3.0 - work in progress
+v3.0.0 - work in progress
+* New major version, because of these breaking changes:
+  * Java 21 is the baseline
+  * `/api/hybrid_validate` without the query parameter `country` auto-detects the country instead of using `OTHER`
+  * With external repositories configured, `/ready` replies with HTTP 200 only after they were loaded
 * **Security: the Docker image disables the HotSpot Base64 intrinsic (`-XX:-UseBASE64Intrinsics`) as mitigation for CVE-2026-114938 ("Java2Shell").**
-* Requires Java 21 as the baseline
 * Updated to ph-diver 4.5.0
 * Updated to kaltblut 1.0.0
 * Added support for external local validation repositories, described in an XML file referenced by the new configuration property `phorm.repositories.file`. See the new section *External repositories*

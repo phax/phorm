@@ -93,7 +93,7 @@ public final class AppValidatorReadiness
    *
    * @param bSuccess
    *        <code>true</code> if the reload succeeded, <code>false</code> if not.
-   * @since 2.3.0
+   * @since 3.0.0
    */
   public static void onExternalRepositoriesReloaded (final boolean bSuccess)
   {

@@ -53,7 +53,7 @@ import com.helger.web.scope.IRequestWebScopeWithoutResponse;
  * result.
  *
  * @author Philip Helger
- * @since 2.3.0
+ * @since 3.0.0
  */
 public class ApiPostAdminReloadRepositories extends AbstractAPIInvoker
 {
