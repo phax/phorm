@@ -594,7 +594,7 @@ As an alternative to using `private-application.properties` you may also conside
 
 # News and noteworthy
 
-v3.0.0 - work in progress
+v3.0.0 - 2026-11-29
 * New major version, because of these breaking changes:
   * Java 21 is the baseline
   * `/api/hybrid_validate` without the query parameter `country` auto-detects the country instead of using `OTHER`
