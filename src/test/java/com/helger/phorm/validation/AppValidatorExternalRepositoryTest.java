@@ -254,7 +254,7 @@ public final class AppValidatorExternalRepositoryTest
   {
     // Remove all external VES again
     final ErrorList aErrorList = new ErrorList ();
-    assertTrue (AppValidator.loadExternalRepositories (null, aErrorList).isSuccess ());
+    assertTrue (AppValidator.loadExternalRepositories (null, ERepositoryLoadTrigger.RELOAD, aErrorList).isSuccess ());
     assertTrue (AppValidator.getAllExternalVESIDs ().isEmpty ());
     assertTrue (AppValidator.getAllExternalRepositoryIDs ().isEmpty ());
   }
@@ -263,14 +263,19 @@ public final class AppValidatorExternalRepositoryTest
   public void testLoadAndValidate ()
   {
     final int nBuiltinCount = AppValidator.getAllVES ().size ();
+    assertEquals (nBuiltinCount, AppValidator.getBuiltinVESCount ());
+    assertEquals (0, AppValidator.getExternalVESCount ());
     final ErrorList aErrorList = new ErrorList ();
     assertTrue (aErrorList.toString (),
                 AppValidator.loadExternalRepositories (_createConfig ("valid.xml", _repo ("repo-a", "diver-xml")),
+                                                       ERepositoryLoadTrigger.RELOAD,
                                                        aErrorList)
                             .isSuccess ());
     assertFalse (aErrorList.toString (), aErrorList.containsAtLeastOneError ());
 
     assertEquals (nBuiltinCount + 2, AppValidator.getAllVES ().size ());
+    assertEquals (nBuiltinCount, AppValidator.getBuiltinVESCount ());
+    assertEquals (2, AppValidator.getExternalVESCount ());
     assertTrue (AppValidator.containsVES (VESID_XSD));
     assertTrue (AppValidator.containsVES (VESID_SCH));
     assertEquals ("repo-a", AppValidator.getExternalRepositoryIDOfVES (VESID_XSD));
@@ -299,10 +304,13 @@ public final class AppValidatorExternalRepositoryTest
   public void testRequiresBuiltin ()
   {
     final int nBuiltinCount = AppValidator.getAllVES ().size ();
+    assertEquals (nBuiltinCount, AppValidator.getBuiltinVESCount ());
+    assertEquals (0, AppValidator.getExternalVESCount ());
     final ErrorList aErrorList = new ErrorList ();
     assertTrue (aErrorList.toString (),
                 AppValidator.loadExternalRepositories (_createConfig ("req-builtin.xml",
                                                                       _repo ("repo-req-builtin", "diver-xml")),
+                                                       ERepositoryLoadTrigger.RELOAD,
                                                        aErrorList)
                             .isSuccess ());
     assertFalse (aErrorList.toString (), aErrorList.containsAtLeastOneError ());
@@ -327,9 +335,12 @@ public final class AppValidatorExternalRepositoryTest
   public void testRequiresMissing ()
   {
     final int nBuiltinCount = AppValidator.getAllVES ().size ();
+    assertEquals (nBuiltinCount, AppValidator.getBuiltinVESCount ());
+    assertEquals (0, AppValidator.getExternalVESCount ());
     final ErrorList aErrorList = new ErrorList ();
     assertTrue (AppValidator.loadExternalRepositories (_createConfig ("req-missing.xml",
                                                                       _repo ("repo-req-missing", "diver-xml")),
+                                                       ERepositoryLoadTrigger.RELOAD,
                                                        aErrorList)
                             .isFailure ());
     assertTrue (aErrorList.toString (),
@@ -348,6 +359,7 @@ public final class AppValidatorExternalRepositoryTest
                                                                       _repo ("repo-a", "diver-xml") +
                                                                                        _repo ("repo-req-other",
                                                                                               "diver-xml")),
+                                                       ERepositoryLoadTrigger.RELOAD,
                                                        aErrorList)
                             .isFailure ());
     assertTrue (aErrorList.toString (),
@@ -361,10 +373,13 @@ public final class AppValidatorExternalRepositoryTest
   public void testDuplicateBetweenRepositories ()
   {
     final int nBuiltinCount = AppValidator.getAllVES ().size ();
+    assertEquals (nBuiltinCount, AppValidator.getBuiltinVESCount ());
+    assertEquals (0, AppValidator.getExternalVESCount ());
     final ErrorList aErrorList = new ErrorList ();
     assertTrue (AppValidator.loadExternalRepositories (_createConfig ("duplicate.xml",
                                                                       _repo ("repo-a", "diver-xml") +
                                                                                        _repo ("repo-b", "diver-xml")),
+                                                       ERepositoryLoadTrigger.RELOAD,
                                                        aErrorList)
                             .isFailure ());
     assertEquals (aErrorList.toString (), 1, aErrorList.getAllErrors ().size ());
@@ -380,9 +395,12 @@ public final class AppValidatorExternalRepositoryTest
   public void testDuplicateBuiltin ()
   {
     final int nBuiltinCount = AppValidator.getAllVES ().size ();
+    assertEquals (nBuiltinCount, AppValidator.getBuiltinVESCount ());
+    assertEquals (0, AppValidator.getExternalVESCount ());
     final ErrorList aErrorList = new ErrorList ();
     assertTrue (AppValidator.loadExternalRepositories (_createConfig ("builtin.xml",
                                                                       _repo ("repo-builtin", "diver-xml")),
+                                                       ERepositoryLoadTrigger.RELOAD,
                                                        aErrorList)
                             .isFailure ());
     assertEquals (aErrorList.toString (), 1, aErrorList.getAllErrors ().size ());
@@ -396,6 +414,7 @@ public final class AppValidatorExternalRepositoryTest
   {
     final ErrorList aErrorList = new ErrorList ();
     assertTrue (AppValidator.loadExternalRepositories (_createConfig ("no-toptoc.xml", _repo ("repo-a", "none")),
+                                                       ERepositoryLoadTrigger.RELOAD,
                                                        aErrorList)
                             .isFailure ());
     assertEquals (aErrorList.toString (), 1, aErrorList.getAllErrors ().size ());
@@ -411,13 +430,16 @@ public final class AppValidatorExternalRepositoryTest
   {
     ErrorList aErrorList = new ErrorList ();
     assertTrue (AppValidator.loadExternalRepositories (_createConfig ("valid.xml", _repo ("repo-a", "diver-xml")),
+                                                       ERepositoryLoadTrigger.RELOAD,
                                                        aErrorList)
                             .isSuccess ());
     assertTrue (AppValidator.containsVES (VESID_SCH));
 
     // Reload fails
     aErrorList = new ErrorList ();
-    assertTrue (AppValidator.loadExternalRepositories (new File (BASE_DIR, "does-not-exist.xml"), aErrorList)
+    assertTrue (AppValidator.loadExternalRepositories (new File (BASE_DIR, "does-not-exist.xml"),
+                                                       ERepositoryLoadTrigger.RELOAD,
+                                                       aErrorList)
                             .isFailure ());
     assertTrue (aErrorList.containsAtLeastOneError ());
 
@@ -429,7 +451,10 @@ public final class AppValidatorExternalRepositoryTest
     // Reload of the same state works, because the existing VESIDs are external ones
     aErrorList = new ErrorList ();
     assertTrue (aErrorList.toString (),
-                AppValidator.loadExternalRepositories (new File (BASE_DIR, "valid.xml"), aErrorList).isSuccess ());
+                AppValidator.loadExternalRepositories (new File (BASE_DIR, "valid.xml"),
+                                                       ERepositoryLoadTrigger.RELOAD,
+                                                       aErrorList)
+                            .isSuccess ());
     assertTrue (AppValidator.containsVES (VESID_SCH));
   }
 }

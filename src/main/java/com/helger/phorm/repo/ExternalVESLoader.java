@@ -47,6 +47,9 @@ import com.helger.phive.ves.engine.load.VESLoader;
 import com.helger.phive.ves.model.v1.EVESSyntax;
 import com.helger.phive.xml.source.IValidationSourceXML;
 import com.helger.phorm.CApp;
+import com.helger.phorm.telemetry.CPhormTelemetry;
+import com.helger.telemetry.ETelemetrySpanKind;
+import com.helger.telemetry.Telemetry;
 
 /**
  * Load all VES from the repositories described in a repository configuration file. Nothing is
@@ -165,6 +168,89 @@ public final class ExternalVESLoader
   }
 
   /**
+   * Load all VES from a single repository and add them to the provided map.
+   *
+   * @param aRepo
+   *        The repository to load from. May not be <code>null</code>.
+   * @param aRequirementResolver
+   *        The resolver for required VES that are not contained in the repository. May be
+   *        <code>null</code>.
+   * @param aAllVES
+   *        The VES of all repositories loaded so far, to be extended. May not be <code>null</code>.
+   * @param aErrorList
+   *        The error list to be filled. May not be <code>null</code>.
+   */
+  private static void _loadRepository (@NonNull final ConfiguredRepoStorage aRepo,
+                                       @Nullable final IVESRequirementResolver aRequirementResolver,
+                                       @NonNull final ICommonsOrderedMap <DVRCoordinate, ExternalVES> aAllVES,
+                                       @NonNull final ErrorList aErrorList)
+  {
+    final String sRepoID = aRepo.getID ();
+    Telemetry.withSpanVoid (CPhormTelemetry.SPAN_REPOSITORY_LOAD, ETelemetrySpanKind.INTERNAL, aSpan -> {
+      aSpan.setAttribute (CPhormTelemetry.ATTR_REPOSITORY_ID, sRepoID);
+      final int nErrorsBefore = aErrorList.getErrorCount ();
+
+      // The top-level ToC is needed to enumerate the VES
+      if (!aRepo.hasTopTocService ())
+      {
+        aErrorList.add (SingleError.builderError ()
+                                   .errorFieldName (sRepoID)
+                                   .errorText ("Repository '" +
+                                               sRepoID +
+                                               "' must use the top-level ToC type '" +
+                                               ERepoTopTocType.DIVER_XML.getID () +
+                                               "', so that its VES can be found")
+                                   .build ());
+        aSpan.setAttribute (CPhormTelemetry.ATTR_REPOSITORY_ERRORS, aErrorList.getErrorCount () - nErrorsBefore)
+             .setStatusError ("Repository '" + sRepoID + "' has no top-level ToC");
+        return;
+      }
+
+      // Eager, so that problems with required VES are detected now and not on first validation
+      final VESLoader aLoader = new VESLoader (aRepo.getRepoStorage ()).setUseEagerRequirementLoading (true)
+                                                                       .setRequirementResolver (aRequirementResolver);
+      final ICommonsList <DVRCoordinate> aVESIDs = RepositoryVESEnumerator.getAllVESIDs (aRepo.getRepoStorage (),
+                                                                                         aRepo.getTopTocService ());
+      LOGGER.info ("Found " + aVESIDs.size () + " VES in repository '" + sRepoID + "'");
+
+      int nLoaded = 0;
+      for (final DVRCoordinate aVESID : aVESIDs)
+      {
+        // The same VESID in two repositories is ambiguous
+        final ExternalVES aExisting = aAllVES.get (aVESID);
+        if (aExisting != null)
+        {
+          aErrorList.add (SingleError.builderError ()
+                                     .errorFieldName (sRepoID)
+                                     .errorText ("The VESID '" +
+                                                 aVESID.getAsSingleID () +
+                                                 "' is contained in repository '" +
+                                                 aExisting.getRepositoryID () +
+                                                 "' and in repository '" +
+                                                 sRepoID +
+                                                 "'")
+                                     .build ());
+          continue;
+        }
+
+        final IValidationExecutorSet <IValidationSourceXML> aVES = _loadVES (aLoader, sRepoID, aVESID, aErrorList);
+        if (aVES != null)
+        {
+          aAllVES.put (aVESID, new ExternalVES (sRepoID, aVES));
+          nLoaded++;
+        }
+      }
+
+      final int nErrors = aErrorList.getErrorCount () - nErrorsBefore;
+      aSpan.setAttribute (CPhormTelemetry.ATTR_REPOSITORY_VES_FOUND, aVESIDs.size ())
+           .setAttribute (CPhormTelemetry.ATTR_REPOSITORY_VES_LOADED, nLoaded)
+           .setAttribute (CPhormTelemetry.ATTR_REPOSITORY_ERRORS, nErrors);
+      if (nErrors > 0)
+        aSpan.setStatusError ("Failed to load repository '" + sRepoID + "' with " + nErrors + " error(s)");
+    });
+  }
+
+  /**
    * Load all VES from all repositories of the provided configuration file. Every problem is an
    * error: an unreadable configuration, a repository that can't be created, a repository without a
    * <code>diver-xml</code> top-level ToC, a VES that can't be loaded (including its requirements),
@@ -211,53 +297,8 @@ public final class ExternalVESLoader
     final ICommonsOrderedMap <DVRCoordinate, ExternalVES> aAllVES = new CommonsLinkedHashMap <> ();
     for (final ConfiguredRepoStorage aRepo : aRepos)
     {
-      final String sRepoID = aRepo.getID ();
-      aRepoIDs.add (sRepoID);
-
-      // The top-level ToC is needed to enumerate the VES
-      if (!aRepo.hasTopTocService ())
-      {
-        aErrorList.add (SingleError.builderError ()
-                                   .errorFieldName (sRepoID)
-                                   .errorText ("Repository '" +
-                                               sRepoID +
-                                               "' must use the top-level ToC type '" +
-                                               ERepoTopTocType.DIVER_XML.getID () +
-                                               "', so that its VES can be found")
-                                   .build ());
-        continue;
-      }
-
-      // Eager, so that problems with required VES are detected now and not on first validation
-      final VESLoader aLoader = new VESLoader (aRepo.getRepoStorage ()).setUseEagerRequirementLoading (true)
-                                                                       .setRequirementResolver (aRequirementResolver);
-      final ICommonsList <DVRCoordinate> aVESIDs = RepositoryVESEnumerator.getAllVESIDs (aRepo.getRepoStorage (),
-                                                                                         aRepo.getTopTocService ());
-      LOGGER.info ("Found " + aVESIDs.size () + " VES in repository '" + sRepoID + "'");
-
-      for (final DVRCoordinate aVESID : aVESIDs)
-      {
-        // The same VESID in two repositories is ambiguous
-        final ExternalVES aExisting = aAllVES.get (aVESID);
-        if (aExisting != null)
-        {
-          aErrorList.add (SingleError.builderError ()
-                                     .errorFieldName (sRepoID)
-                                     .errorText ("The VESID '" +
-                                                 aVESID.getAsSingleID () +
-                                                 "' is contained in repository '" +
-                                                 aExisting.getRepositoryID () +
-                                                 "' and in repository '" +
-                                                 sRepoID +
-                                                 "'")
-                                     .build ());
-          continue;
-        }
-
-        final IValidationExecutorSet <IValidationSourceXML> aVES = _loadVES (aLoader, sRepoID, aVESID, aErrorList);
-        if (aVES != null)
-          aAllVES.put (aVESID, new ExternalVES (sRepoID, aVES));
-      }
+      aRepoIDs.add (aRepo.getID ());
+      _loadRepository (aRepo, aRequirementResolver, aAllVES, aErrorList);
     }
 
     // All or nothing - a single failed VES fails the whole load

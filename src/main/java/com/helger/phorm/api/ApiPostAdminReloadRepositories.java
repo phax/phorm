@@ -43,6 +43,7 @@ import com.helger.phorm.AppConfig;
 import com.helger.phorm.CApp;
 import com.helger.phorm.validation.AppValidator;
 import com.helger.phorm.validation.AppValidatorReadiness;
+import com.helger.phorm.validation.ERepositoryLoadTrigger;
 import com.helger.photon.api.IAPIDescriptor;
 import com.helger.photon.app.PhotonUnifiedResponse;
 import com.helger.web.scope.IRequestWebScopeWithoutResponse;
@@ -95,6 +96,7 @@ public class ApiPostAdminReloadRepositories extends AbstractAPIInvoker
     // On failure, the previously loaded VES stay active
     LOGGER.info (sLogPrefix + "Reloading the external repositories");
     final ESuccess eSuccess = AppValidator.loadExternalRepositories (AppValidator.getConfiguredRepositoriesFile (),
+                                                                     ERepositoryLoadTrigger.RELOAD,
                                                                      aErrorList);
     AppValidatorReadiness.onExternalRepositoriesReloaded (eSuccess.isSuccess ());
     CommonAPIInvoker.invoke (aJson, () -> {

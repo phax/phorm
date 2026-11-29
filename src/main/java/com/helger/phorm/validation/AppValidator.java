@@ -26,6 +26,7 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.helger.annotation.Nonnegative;
 import com.helger.annotation.concurrent.GuardedBy;
 import com.helger.annotation.style.ReturnsMutableCopy;
 import com.helger.base.concurrent.SimpleReadWriteLock;
@@ -83,13 +84,16 @@ public class AppValidator
   private static final ICommonsList <String> EXTERNAL_REPO_IDS = new CommonsArrayList <> ();
   @GuardedBy ("RW_LOCK")
   private static OffsetDateTime s_aExternalLoadDT;
+  private static final int BUILTIN_VES_COUNT;
   static
   {
     PhiveRulesValidation.initPhiveRules (VESREG);
     PhiveRulesLegacyValidation.initPhiveRulesLegacy (VESREG);
     // Same instances, so no additional memory for the rules is needed
-    for (final IValidationExecutorSet <IValidationSourceXML> aVES : VESREG.getAll ())
+    final ICommonsList <IValidationExecutorSet <IValidationSourceXML>> aBuiltinVES = VESREG.getAll ();
+    for (final IValidationExecutorSet <IValidationSourceXML> aVES : aBuiltinVES)
       BUILTIN_VESREG.registerValidationExecutorSet (aVES);
+    BUILTIN_VES_COUNT = aBuiltinVES.size ();
   }
 
   private AppValidator ()
@@ -160,6 +164,26 @@ public class AppValidator
   public static ICommonsOrderedMap <DVRCoordinate, String> getAllExternalVESIDs ()
   {
     return RW_LOCK.readLockedGet (EXTERNAL_VESIDS::getClone);
+  }
+
+  /**
+   * @return The number of built-in VES. Never changes.
+   * @since 3.0.0
+   */
+  @Nonnegative
+  public static int getBuiltinVESCount ()
+  {
+    return BUILTIN_VES_COUNT;
+  }
+
+  /**
+   * @return The number of VES currently loaded from external repositories.
+   * @since 3.0.0
+   */
+  @Nonnegative
+  public static int getExternalVESCount ()
+  {
+    return RW_LOCK.readLockedInt (EXTERNAL_VESIDS::size);
   }
 
   /**
@@ -280,6 +304,8 @@ public class AppValidator
    *
    * @param aConfigFile
    *        The repository configuration file. May be <code>null</code> to remove all external VES.
+   * @param eTrigger
+   *        The reason for loading. Only used for telemetry. May not be <code>null</code>.
    * @param aErrorList
    *        The error list to be filled. May not be <code>null</code>.
    * @return {@link ESuccess#SUCCESS} if the external VES were replaced.
@@ -287,17 +313,28 @@ public class AppValidator
    */
   @NonNull
   public static ESuccess loadExternalRepositories (@Nullable final File aConfigFile,
+                                                   @NonNull final ERepositoryLoadTrigger eTrigger,
                                                    @NonNull final ErrorList aErrorList)
   {
     return Telemetry.withSpan (CPhormTelemetry.SPAN_REPOSITORIES_LOAD, ETelemetrySpanKind.INTERNAL, aSpan -> {
+      aSpan.setAttribute (CPhormTelemetry.ATTR_REPOSITORIES_TRIGGER, eTrigger.getID ());
+      final int nErrorsBefore = aErrorList.getErrorCount ();
       final ESuccess eSuccess = _loadExternalRepositories (aConfigFile, aErrorList);
       final boolean bSuccess = eSuccess.isSuccess ();
-      aSpan.setAttribute (CPhormTelemetry.ATTR_REPOSITORIES_SUCCESS, bSuccess);
+      final int nErrors = aErrorList.getErrorCount () - nErrorsBefore;
+      aSpan.setAttribute (CPhormTelemetry.ATTR_REPOSITORIES_SUCCESS, bSuccess)
+           .setAttribute (CPhormTelemetry.ATTR_REPOSITORIES_ERRORS, nErrors);
       // The counts reflect the new state only on success
       if (bSuccess)
         aSpan.setAttribute (CPhormTelemetry.ATTR_REPOSITORIES_COUNT, getAllExternalRepositoryIDs ().size ())
              .setAttribute (CPhormTelemetry.ATTR_REPOSITORIES_VES_COUNT, getAllExternalVESIDs ().size ());
-      PhormMetrics.REPOSITORY_LOADS.add (1, TelemetryAttributes.builder ().put ("success", bSuccess).build ());
+      else
+        aSpan.setStatusError ("Failed to load the external repositories with " + nErrors + " error(s)");
+      PhormMetrics.REPOSITORY_LOADS.add (1,
+                                         TelemetryAttributes.builder ()
+                                                            .put ("success", bSuccess)
+                                                            .put ("trigger", eTrigger.getID ())
+                                                            .build ());
       return eSuccess;
     });
   }
@@ -332,7 +369,7 @@ public class AppValidator
     }
 
     final ErrorList aErrorList = new ErrorList ();
-    if (loadExternalRepositories (aConfigFile, aErrorList).isFailure ())
+    if (loadExternalRepositories (aConfigFile, ERepositoryLoadTrigger.STARTUP, aErrorList).isFailure ())
       throw new InitializationException ("Failed to load the external repositories from '" +
                                          aConfigFile.getAbsolutePath () +
                                          "':\n  " +
@@ -351,9 +388,13 @@ public class AppValidator
   {
     final String sVESID = aVES.getID ().getAsSingleID ();
     final String sVESName = aVES.getDisplayName ();
+    // null for the built-in VES
+    final String sRepoID = getExternalRepositoryIDOfVES (aVES.getID ());
 
     return Telemetry.withSpan (CPhormTelemetry.SPAN_PHIVE_VALIDATE, ETelemetrySpanKind.INTERNAL, aSpan -> {
-      aSpan.setAttribute (CPhormTelemetry.ATTR_VESID, sVESID).setAttribute (CPhormTelemetry.ATTR_VESID_NAME, sVESName);
+      aSpan.setAttribute (CPhormTelemetry.ATTR_VESID, sVESID)
+           .setAttribute (CPhormTelemetry.ATTR_VESID_NAME, sVESName)
+           .setAttribute (CPhormTelemetry.ATTR_VESID_REPOSITORY, sRepoID);
 
       final ValidationResultList aVRL = new ValidationExecutionManager <> (VD, aVES).executeValidation (aSrc,
                                                                                                         aDisplayLocale);
@@ -375,9 +416,13 @@ public class AppValidator
                                                            .put ("vesid", sVESID)
                                                            .put ("valid", bValid)
                                                            .put ("via", sVia)
+                                                           .put ("repository", sRepoID)
                                                            .build ());
       PhormMetrics.VALIDATION_DURATION.record (nDurationMs,
-                                               TelemetryAttributes.builder ().put ("vesid", sVESID).build ());
+                                               TelemetryAttributes.builder ()
+                                                                  .put ("vesid", sVESID)
+                                                                  .put ("repository", sRepoID)
+                                                                  .build ());
       if (nErrors > 0)
         PhormMetrics.VALIDATION_FINDINGS.add (nErrors,
                                               TelemetryAttributes.builder ()

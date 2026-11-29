@@ -21,6 +21,7 @@ import com.helger.phorm.validation.AppValidator;
 import com.helger.telemetry.ITelemetryCounter;
 import com.helger.telemetry.ITelemetryGauge;
 import com.helger.telemetry.ITelemetryHistogram;
+import com.helger.telemetry.TelemetryAttributes;
 import com.helger.telemetry.TelemetryMetrics;
 
 /**
@@ -33,6 +34,13 @@ import com.helger.telemetry.TelemetryMetrics;
 @Immutable
 public final class PhormMetrics
 {
+  private static final TelemetryAttributes SOURCE_BUILTIN = TelemetryAttributes.builder ()
+                                                                              .put ("source", "builtin")
+                                                                              .build ();
+  private static final TelemetryAttributes SOURCE_EXTERNAL = TelemetryAttributes.builder ()
+                                                                               .put ("source", "external")
+                                                                               .build ();
+
   /** Inbound API requests, by endpoint and outcome. */
   public static final ITelemetryCounter REQUESTS_RECEIVED = TelemetryMetrics.counter ("phorm.requests.received",
                                                                                       "Inbound API requests accepted by phorm",
@@ -87,12 +95,18 @@ public final class PhormMetrics
                                                                                      "Loads of the external repositories",
                                                                                      "{load}");
 
-  /** Number of validation executor sets currently registered. */
-  public static final ITelemetryGauge VES_REGISTRY_SIZE = TelemetryMetrics.gauge ("phorm.ves.registry.size",
-                                                                                  "Number of registered validation executor sets",
-                                                                                  "{ves}",
-                                                                                  () -> AppValidator.getAllVES ()
-                                                                                                    .size ());
+  /**
+   * Number of validation executor sets currently registered, by source (builtin|external).
+   */
+  public static final ITelemetryGauge VES_REGISTRY_SIZE = TelemetryMetrics.gaugeWithCallback ("phorm.ves.registry.size",
+                                                                                              "Number of registered validation executor sets",
+                                                                                              "{ves}",
+                                                                                              aMeasurement -> {
+                                                                                                aMeasurement.record (AppValidator.getBuiltinVESCount (),
+                                                                                                                     SOURCE_BUILTIN);
+                                                                                                aMeasurement.record (AppValidator.getExternalVESCount (),
+                                                                                                                     SOURCE_EXTERNAL);
+                                                                                              });
 
   private PhormMetrics ()
   {}

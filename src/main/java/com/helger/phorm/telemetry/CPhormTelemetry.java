@@ -51,6 +51,8 @@ public final class CPhormTelemetry
   public static final String SPAN_RESPONSE_SERIALIZE = "phorm.response.serialize";
   /** @since 3.0.0 */
   public static final String SPAN_REPOSITORIES_LOAD = "phorm.repositories.load";
+  /** @since 3.0.0 */
+  public static final String SPAN_REPOSITORY_LOAD = "phorm.repositories.load_repository";
 
   // === Attribute keys ===
   public static final String ATTR_HTTP_METHOD = "http.request.method";
@@ -80,6 +82,8 @@ public final class CPhormTelemetry
   public static final String ATTR_VESID_NAME = "phorm.vesid.name";
   public static final String ATTR_VESID_RESOLVED = "phorm.vesid.resolved";
   public static final String ATTR_VESID_DEPRECATED = "phorm.vesid.deprecated";
+  /** @since 3.0.0 */
+  public static final String ATTR_VESID_REPOSITORY = "phorm.vesid.repository";
 
   public static final String ATTR_VALIDATION_LAYERS = "phorm.validation.layers";
   public static final String ATTR_VALIDATION_ERRORS = "phorm.validation.errors";
@@ -102,6 +106,19 @@ public final class CPhormTelemetry
   public static final String ATTR_REPOSITORIES_COUNT = "phorm.repositories.count";
   /** @since 3.0.0 */
   public static final String ATTR_REPOSITORIES_VES_COUNT = "phorm.repositories.ves_count";
+  /** @since 3.0.0 */
+  public static final String ATTR_REPOSITORIES_ERRORS = "phorm.repositories.errors";
+  /** @since 3.0.0 */
+  public static final String ATTR_REPOSITORIES_TRIGGER = "phorm.repositories.trigger";
+
+  /** @since 3.0.0 */
+  public static final String ATTR_REPOSITORY_ID = "phorm.repository.id";
+  /** @since 3.0.0 */
+  public static final String ATTR_REPOSITORY_VES_FOUND = "phorm.repository.ves_found";
+  /** @since 3.0.0 */
+  public static final String ATTR_REPOSITORY_VES_LOADED = "phorm.repository.ves_loaded";
+  /** @since 3.0.0 */
+  public static final String ATTR_REPOSITORY_ERRORS = "phorm.repository.errors";
 
   private CPhormTelemetry ()
   {}

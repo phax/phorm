@@ -75,7 +75,9 @@ public final class ExampleRepositoryTest
   {
     final ErrorList aErrorList = new ErrorList ();
     assertTrue (aErrorList.toString (),
-                AppValidator.loadExternalRepositories (new File (BASE_DIR, "repositories.xml"), aErrorList)
+                AppValidator.loadExternalRepositories (new File (BASE_DIR, "repositories.xml"),
+                                                       ERepositoryLoadTrigger.RELOAD,
+                                                       aErrorList)
                             .isSuccess ());
   }
 
@@ -83,7 +85,8 @@ public final class ExampleRepositoryTest
   public void after ()
   {
     // Remove all external VES again
-    assertTrue (AppValidator.loadExternalRepositories (null, new ErrorList ()).isSuccess ());
+    assertTrue (AppValidator.loadExternalRepositories (null, ERepositoryLoadTrigger.RELOAD, new ErrorList ())
+                            .isSuccess ());
   }
 
   @Test

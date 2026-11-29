@@ -491,7 +491,11 @@ When `phorm.telemetry.enabled=true`, Phorm initialises the OpenTelemetry SDK onc
 | `OTEL_TRACES_EXPORTER` / `OTEL_METRICS_EXPORTER` | `otlp` (default), `none` to disable per signal, etc. |
 | `OTEL_RESOURCE_ATTRIBUTES` | extra resource attributes, e.g. `deployment.environment=prod` |
 
-See the [OpenTelemetry SDK autoconfigure docs](https://github.com/open-telemetry/opentelemetry-java/tree/main/sdk-extensions/autoconfigure) for the full list. Span names are documented in `com.helger.phorm.telemetry.CPhormTelemetry` (`phorm.api.*`, `phorm.auth.check`, `phorm.payload.read`, `phorm.xml.parse`, `phorm.ddd.determine`, `phorm.vesid.resolve`, `phorm.phive.validate`, `phorm.kaltblut.*`); metric names are in `com.helger.phorm.telemetry.PhormMetrics` (`phorm.requests.received`, `phorm.validation.runs`, `phorm.validation.duration`, `phorm.validation.findings`, `phorm.payload.bytes`, `phorm.ddd.determinations`, `phorm.vesid.resolutions`, `phorm.kaltblut.*`, `phorm.ves.registry.size`).
+See the [OpenTelemetry SDK autoconfigure docs](https://github.com/open-telemetry/opentelemetry-java/tree/main/sdk-extensions/autoconfigure) for the full list. Span names are documented in `com.helger.phorm.telemetry.CPhormTelemetry` (`phorm.api.*`, `phorm.auth.check`, `phorm.payload.read`, `phorm.xml.parse`, `phorm.ddd.determine`, `phorm.vesid.resolve`, `phorm.phive.validate`, `phorm.kaltblut.*`, `phorm.repositories.load`, `phorm.repositories.load_repository`); metric names are in `com.helger.phorm.telemetry.PhormMetrics` (`phorm.requests.received`, `phorm.validation.runs`, `phorm.validation.duration`, `phorm.validation.findings`, `phorm.payload.bytes`, `phorm.ddd.determinations`, `phorm.vesid.resolutions`, `phorm.kaltblut.*`, `phorm.repositories.loads`, `phorm.ves.registry.size`).
+
+The gauge `phorm.ves.registry.size` has one value per attribute `source` - `builtin` and `external` - their sum is the total number of registered VES.
+For a VES of an external repository, `phorm.phive.validate` carries the attribute `phorm.vesid.repository` and the metrics `phorm.validation.runs` and `phorm.validation.duration` the attribute `repository`, both with the repository ID - they are absent for the built-in VES.
+The span `phorm.repositories.load` carries `phorm.repositories.trigger` (`startup` or `reload`, also the metric attribute `trigger` of `phorm.repositories.loads`) and `phorm.repositories.errors`, and has the status error if loading failed. Its child span `phorm.repositories.load_repository` per repository carries `phorm.repository.id`, `phorm.repository.ves_found`, `phorm.repository.ves_loaded` and `phorm.repository.errors`.
 
 For testing purposes use e.g. those values:
 ```
@@ -606,6 +610,10 @@ v3.0.0 - work in progress
 * A VES of an external repository may require a built-in VES. See [issue #24](https://github.com/phax/phorm/issues/24)
 * The external repositories are loaded in the background after the built-in VES. `/ready` replies with HTTP 200 only after both were loaded; an error with the external repositories keeps `/ready` at HTTP 503 instead of aborting the startup
 * `POST /api/admin/repositories/reload` sets the readiness to its result - a failed reload makes `/ready` reply with HTTP 503, even though the previously loaded VES stay active
+* Added telemetry for the external repositories: the span `phorm.repositories.load` has the new attributes `phorm.repositories.trigger` (`startup` or `reload`) and `phorm.repositories.errors`, and the status error if loading failed; each repository gets a child span `phorm.repositories.load_repository`; the metric `phorm.repositories.loads` has the new attribute `trigger`
+* The gauge `phorm.ves.registry.size` reports the built-in and the external VES separately, with the new attribute `source` (`builtin` or `external`) - the sum is the previous total
+* Updated to ph-telemetry 1.1.3
+* The span `phorm.phive.validate` has the new attribute `phorm.vesid.repository`, and the metrics `phorm.validation.runs` and `phorm.validation.duration` the new attribute `repository`, both only for VES of an external repository
 
 v2.2.18 - 2026-11-29
 * Updated to phive-rules 4.7.4
