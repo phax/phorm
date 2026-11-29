@@ -50,6 +50,7 @@ import com.helger.json.JsonObject;
 import com.helger.json.serialize.JsonWriter;
 import com.helger.json.serialize.JsonWriterSettings;
 import com.helger.mime.CMimeType;
+import com.helger.pdflayout.PDFCreationException;
 import com.helger.peppol.sbdh.PeppolSBDHData;
 import com.helger.peppol.sbdh.PeppolSBDHDataReader;
 import com.helger.peppolid.IDocumentTypeIdentifier;
@@ -67,6 +68,7 @@ import com.helger.phive.api.result.ValidationResultList;
 import com.helger.phive.api.validity.EExtendedValidity;
 import com.helger.phive.result.html.PhiveHtmlHelper;
 import com.helger.phive.result.json.JsonValidationResultListHelper;
+import com.helger.phive.result.pdf.PhivePdfHelper;
 import com.helger.phive.result.xml.XMLValidationResultListHelper;
 import com.helger.phive.xml.source.IValidationSourceXML;
 import com.helger.phive.xml.source.ValidationSourceXML;
@@ -420,25 +422,55 @@ public class ApiPostDetermineDocTypeAndValidate extends AbstractAPIInvoker
         aUnifiedResponse.setContentAndCharset (sResultHtml, StandardCharsets.UTF_8).setMimeType (CMimeType.TEXT_HTML);
       }
       else
-      {
-        // Provide response as JSON
-        final IJsonObject aResultJson = new JsonObject ();
-        aResultJson.add ("documentDetails", aDD.getAsJson ());
-
-        CommonAPIInvoker.invoke (aResultJson, aValidationRunnable::run);
-
-        // Perform conversion
-        new JsonValidationResultListHelper ().ves (aVES)
-                                             .sourceToJsonDefault (bEmitValidationSourceContent)
-                                             .applyTo (aResultJson, aWrappedVRL.get (), aDisplayLocale);
-
-        if (AppConfig.isLogResponsePayload ())
+        if (aAcceptMimeTypes.explicitlySupportsMimeType (CMimeType.APPLICATION_PDF))
         {
-          LOGGER.info (sLogPrefix +
-                       "Response JSON is:\n" +
-                       new JsonWriter (JsonWriterSettings.DEFAULT_SETTINGS_FORMATTED).writeAsString (aResultJson));
+          // Provide response as PDF
+          aValidationRunnable.run ();
+
+          // Perform conversion
+          final byte [] aResultPdf;
+          try
+          {
+            aResultPdf = new PhivePdfHelper (aDisplayLocale).ves (aVES)
+                                                            .errorTestExtractor ((error,
+                                                                                  locale) -> error instanceof final SVRLResourceError aSvrlError ? aSvrlError.getTest ()
+                                                                                                                                                 : null)
+                                                            .sourceData (bEmitValidationSourceContent ? new String (aPayloadBytes,
+                                                                                                                    StandardCharsets.UTF_8)
+                                                                                                      : null)
+                                                            .createPdfBytes (aWrappedVRL.get ());
+          }
+          catch (final PDFCreationException ex)
+          {
+            throw new IOException ("Failed to create the PDF validation report", ex);
+          }
+
+          if (AppConfig.isLogResponsePayload ())
+          {
+            LOGGER.info (sLogPrefix + "Response PDF has " + aResultPdf.length + " bytes");
+          }
+          aUnifiedResponse.setContent (aResultPdf).setMimeType (CMimeType.APPLICATION_PDF);
         }
-        aUnifiedResponse.json (aResultJson);
-      }
+        else
+        {
+          // Provide response as JSON
+          final IJsonObject aResultJson = new JsonObject ();
+          aResultJson.add ("documentDetails", aDD.getAsJson ());
+
+          CommonAPIInvoker.invoke (aResultJson, aValidationRunnable::run);
+
+          // Perform conversion
+          new JsonValidationResultListHelper ().ves (aVES)
+                                               .sourceToJsonDefault (bEmitValidationSourceContent)
+                                               .applyTo (aResultJson, aWrappedVRL.get (), aDisplayLocale);
+
+          if (AppConfig.isLogResponsePayload ())
+          {
+            LOGGER.info (sLogPrefix +
+                         "Response JSON is:\n" +
+                         new JsonWriter (JsonWriterSettings.DEFAULT_SETTINGS_FORMATTED).writeAsString (aResultJson));
+          }
+          aUnifiedResponse.json (aResultJson);
+        }
   }
 }

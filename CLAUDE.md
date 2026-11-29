@@ -72,4 +72,4 @@ Key settings: `phorm.api.requiredtoken` (X-Token auth value), `phorm.api.respons
 - Constants classes prefixed with `C` (e.g., `CApp`)
 - Nullness annotations from JSpecify (`@NonNull`, `@Nullable`)
 - `@Immutable` on stateless utility classes
-- API responses support JSON (default), XML (`Accept: application/xml`), and HTML (`Accept: text/html`) based on Accept header; `/api/get/version` offers JSON (default) and plain text (`Accept: text/plain`) instead
+- API responses support JSON (default), XML (`Accept: application/xml`), and HTML (`Accept: text/html`) based on Accept header; the three validation APIs additionally offer PDF (`Accept: application/pdf`, `PhivePdfHelper` from phive-result-pdf); `/api/get/version` offers JSON (default) and plain text (`Accept: text/plain`) instead

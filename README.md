@@ -43,8 +43,9 @@ Two endpoints are relevant here:
 * `POST /api/validate/{vesid}` - validate against a rule set that is named explicitly
 * `POST /api/dd_and_validate` - let Phorm determine the document type first and validate against the matching rule set
 
-Both deliver JSON by default, XML with the request header `Accept: application/xml` and HTML with the request header
-  `Accept: text/html` - the HTML variant is convenient to read the findings directly during development.
+Both deliver JSON by default, XML with the request header `Accept: application/xml`, HTML with the request header
+  `Accept: text/html` and PDF with the request header `Accept: application/pdf` - the HTML variant is convenient to
+  read the findings directly during development, the PDF variant to file or forward them as a report.
 Findings from this loop are corrected in the mapping, not in the transmitted document, which is why this touchpoint
   feeds back into development and not into the message flow.
 
@@ -228,7 +229,10 @@ The service offers the following REST APIs below `/api`.
 * POST **`/api/validate/{vesid}`** (since v2.0.0)
   * Validate the provided payload in the body against the validation rules, identified by `{vesid}`
   * Requires the HTTP header `X-Token` to have the configured value (see below for `phorm.api.requiredtoken`)
-  * If the HTTP Request Header `Accept` with value `application/xml`  is present, the result is an XML structure. Else the result is a JSON structure
+  * If the HTTP Request Header `Accept` with value `application/xml` is present, the result is an XML structure.
+    If the HTTP Request Header `Accept` with value `text/html` is present, the result is an HTML file.
+    If the HTTP Request Header `Accept` with value `application/pdf` is present, the result is a PDF file (since v2.3.0).
+    Else the result is a JSON structure.
   * Test invocation (replace `XXX` with real token):
     * `curl -X POST -H "Content-Type: application/xml" -H "X-Token: XXX" -d @src/test/resources/testfiles/peppol-bis3/base-example.xml http://localhost:8080/api/validate/eu.peppol.bis3:invoice:latest`
 * GET **`/api/get/vesids`** (since v2.0.0)
@@ -289,9 +293,11 @@ The service offers the following REST APIs below `/api`.
   * Requires the HTTP header `X-Token` to have the configured value (see below for `phorm.api.requiredtoken`)
   * If the HTTP Request Header `Accept` with value `application/xml` is present, the result is an XML structure.
     If the HTTP Request Header `Accept` with value `text/html` is present, the result is an HTML file.
+    If the HTTP Request Header `Accept` with value `application/pdf` is present, the result is a PDF file (since v2.3.0).
     Else the result is a JSON structure.
   * Test invocation (replace `XXX` with real token):
     * `curl -X POST -H "Content-Type: application/xml" -H "X-Token: XXX" -d @src/test/resources/testfiles/peppol-bis3/base-example.xml http://localhost:8080/api/dd_and_validate/`
+    * `curl -X POST -H "Content-Type: application/xml" -H "Accept: application/pdf" -H "X-Token: XXX" --data-binary @src/test/resources/testfiles/peppol-bis3/base-example.xml -o result.pdf http://localhost:8080/api/dd_and_validate/`
 * POST **`/api/hybrid_validate`** (since v2.1.0)
   * Validate a ZUGFeRD / Factur-X hybrid PDF invoice. The PDF must be the POST body.
     A body that does not start with the PDF header `%PDF` is rejected with HTTP 400. The carrier-side rules
@@ -308,7 +314,7 @@ The service offers the following REST APIs below `/api`.
   * Optional URL query parameter `country=DE|FR|OTHER` drives the country-specific BR-HYBRID rules
     (BR-HYBRID-DE-*, BR-HYBRID-FR-*, BR-FX-DE-03 PDF/A downgrade). Defaults to `OTHER`.
   * Response format follows the same `Accept` header convention as `/api/dd_and_validate`
-    (JSON by default, XML on `application/xml`, HTML on `text/html`)
+    (JSON by default, XML on `application/xml`, HTML on `text/html`, PDF on `application/pdf`)
   * Test invocation (replace `XXX` with real token):
     * `curl -X POST -H "Content-Type: application/pdf" -H "X-Token: XXX" --data-binary @invoice.pdf "http://localhost:8080/api/hybrid_validate?country=DE"`
 
@@ -379,7 +385,8 @@ try (final PhormClient aClient = PhormClient.builder ()
 ```
 
 * Requires Java 17 or newer, like Phorm itself
-* Covers all five REST APIs listed above, in the JSON, XML and HTML representation
+* Covers all five REST APIs listed above, in the JSON, XML and HTML representation, and the three validation APIs
+  also as PDF (since phorm-client 1.1.0)
 * Returns the regular phive `ValidationResultList` and [ddd](https://github.com/phax/ddd) `DocumentDetails`
   object models, and keeps the unparsed HTTP response reachable for everything the typed model does not cover
 * A content wise invalid document is a regular result and not an error, so the findings of an HTTP 400 answer
@@ -524,6 +531,9 @@ As an alternative to using `private-application.properties` you may also conside
    see https://github.com/phax/ph-commons/wiki/ph-config for details.
 
 # News and noteworthy
+
+v2.3.0 - work in progress
+* `/api/validate/{vesid}`, `/api/dd_and_validate` and `/api/hybrid_validate` now create a PDF validation report with the request header `Accept: application/pdf`, based on phive-result-pdf
 
 v2.2.18 - 2026-11-29
 * Updated to phive-rules 4.7.4
