@@ -525,7 +525,9 @@ As an alternative to using `private-application.properties` you may also conside
 
 # News and noteworthy
 
-v2.2.18 - work in progress
+v2.2.18 - 2026-11-29
+* Updated to phive-rules 4.7.4
+* Updated to phive 12.4.0
 * Added the API `GET /api/get/version` to get the major and minor version as JSON or, with `Accept: text/plain`, as plain text (#25)
 * Added the readiness API `GET /ready`, replying with HTTP 200 if validation requests can be served and with HTTP 503 if not (#26)
 * All VES are now loaded in the background directly after the startup, instead of on the first use
