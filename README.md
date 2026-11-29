@@ -225,6 +225,8 @@ The column "Since" names the first Phorm version providing the endpoint. Phorm i
 | POST | `/api/determinedoctype` | `ApiPostDetermineDocDetails` | v2.0.0 | Auto-detect the document format of a payload |
 | POST | `/api/dd_and_validate` | `ApiPostDetermineDocTypeAndValidate` | v2.0.0 | Detect the document type and validate in one call |
 | POST | `/api/hybrid_validate` | `ApiPostHybridValidate` | v2.1.0 | Validate a ZUGFeRD / Factur-X hybrid PDF invoice |
+| GET | `/api/admin/repositories` | `ApiGetAdminRepositories` | v3.0.0 | Get the external repositories and the VES loaded from them (admin API, only if `phorm.api.admin.token` is set) |
+| POST | `/api/admin/repositories/reload` | `ApiPostAdminReloadRepositories` | v3.0.0 | Reload the external repositories without a restart (admin API, only if `phorm.api.admin.token` is set) |
 
 ## REST API
 
@@ -328,11 +330,11 @@ The service offers the following REST APIs below `/api`.
 
 The admin APIs are only available if `phorm.api.admin.token` is configured. They require the HTTP header `X-Token` to have the value of `phorm.api.admin.token` (not of `phorm.api.requiredtoken`).
 
-* GET **`/api/admin/repositories`**
+* GET **`/api/admin/repositories`** (since v3.0.0)
   * Get the configured repository configuration file, the date and time of the last successful load, all external repositories with the number of VES loaded from each, and all VESIDs loaded from them
   * The result is a JSON structure
     * `curl -X GET -H "X-Token: XXX" http://localhost:8080/api/admin/repositories`
-* POST **`/api/admin/repositories/reload`**
+* POST **`/api/admin/repositories/reload`** (since v3.0.0)
   * Reload all external repositories from the file configured in `phorm.repositories.file`, with the same rules as on startup (see *External repositories*), including the resolution of required VES against the built-in VES. Nothing is changed if any error occurs - the previously loaded VES stay active, but `/ready` replies with HTTP 503 until a reload succeeds
   * On success the JSON result contains `"success":true`, the VESIDs that were `added` and `removed`, and the same information as `/api/admin/repositories`
   * On failure HTTP 500 is returned, with `"success":false` and all problems in `errors`
