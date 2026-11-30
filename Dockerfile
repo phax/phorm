@@ -19,13 +19,19 @@
 
 FROM ubuntu:latest AS build
 
+# The phorm version to package - the WAR is always taken from the GitHub release, never from a
+# local build, so that no local files (like "private-application.properties") end up in the image
+ARG PHORM_VERSION
+RUN test -n "$PHORM_VERSION" || { echo "The build argument PHORM_VERSION is required" >&2; exit 1; }
+
 # Install wget and unzip
 RUN apt-get update \
-  && apt-get install -y unzip \
+  && apt-get install -y ca-certificates wget unzip \
   && rm -rf /var/lib/apt/lists/*
 
-COPY target/*.war phorm.war
-RUN unzip phorm.war -d /phorm \
+RUN wget -q -O phorm.war "https://github.com/phax/phorm/releases/download/phorm-$PHORM_VERSION/phorm-$PHORM_VERSION.war" \
+  && unzip phorm.war -d /phorm \
+  && rm -f /phorm/WEB-INF/classes/private-application.properties \
   && rm /phorm/WEB-INF/classes/application.properties \
   && mv /phorm/WEB-INF/classes/application.docker.properties /phorm/WEB-INF/classes/application.properties
 

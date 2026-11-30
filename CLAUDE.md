@@ -25,7 +25,8 @@ mvn test -Dtest=AppVersionTest
 mvn test -Dtest=AppValidatorTest#testBasic
 
 # Build Docker image (also tags as phelger/valsvc for backwards compat)
-docker build --pull -t phelger/phorm .
+# (always downloads the WAR of PHORM_VERSION from the GitHub release, never uses target/*.war)
+docker build --pull --build-arg PHORM_VERSION=3.0.0 -t phelger/phorm .
 
 # Run Docker container
 docker run -d --name phorm -p 8080:8080 phelger/phorm

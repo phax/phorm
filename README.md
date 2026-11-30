@@ -530,8 +530,12 @@ or
 Building:
 
 ```shell
-docker build --pull -t phelger/phorm .
+docker build --pull --build-arg PHORM_VERSION=3.0.0 -t phelger/phorm .
 ```
+
+The `Dockerfile` always downloads the WAR of the given version from the [GitHub releases](https://github.com/phax/phorm/releases),
+  never the one from a local build - so a local `private-application.properties` never ends up in the image.
+The build argument `PHORM_VERSION` is required.
 
 The old image tag `phelger/valsvc` is also maintained for backwards compatibility:
 ```shell
@@ -593,6 +597,9 @@ As an alternative to using `private-application.properties` you may also conside
    see https://github.com/phax/ph-commons/wiki/ph-config for details.
 
 # News and noteworthy
+
+v3.0.1 - work in progress
+* The `Dockerfile` now always downloads the WAR from the GitHub release (build argument `PHORM_VERSION`, required) instead of using the local `target/*.war`, so that a local `private-application.properties` is never part of the image
 
 v3.0.0 - 2026-11-29
 * New major version, because of these breaking changes:

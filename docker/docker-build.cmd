@@ -17,8 +17,13 @@
 
 @echo off
 
+if "%1"=="" (
+  echo Usage: %~nx0 ^<phorm version^>
+  goto error
+)
+
 cd ..
-docker build --pull -t phelger/phorm .
+docker build --pull --build-arg PHORM_VERSION=%1 -t phelger/phorm .
 if errorlevel 1 goto error
 
 docker tag phelger/phorm phelger/valsvc

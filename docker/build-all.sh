@@ -26,5 +26,5 @@ docker buildx rm phorm
 set -e
 docker buildx create --name phorm --driver docker-container
 
-docker buildx build --platform=linux/amd64 --push --pull -t phelger/phorm:$version -t phelger/phorm:latest -f ../Dockerfile ..
-docker buildx build --platform=linux/arm64 --push --pull -t phelger/phorm-arm64:$version -t phelger/phorm-arm64:latest -f ../Dockerfile ..
+docker buildx build --platform=linux/amd64 --push --pull --build-arg PHORM_VERSION=$version -t phelger/phorm:$version -t phelger/phorm:latest -f ../Dockerfile ..
+docker buildx build --platform=linux/arm64 --push --pull --build-arg PHORM_VERSION=$version -t phelger/phorm-arm64:$version -t phelger/phorm-arm64:latest -f ../Dockerfile ..
