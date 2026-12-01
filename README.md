@@ -571,12 +571,12 @@ curl -d "@base-example.xml" -H "Content-Type: application/xml" -H "X-Token: XXX"
 
 Pre-built Docker images are available on Docker Hub:
 
-* `phelger/phorm` — for **linux/amd64**
-* `phelger/phorm-arm64` — for **linux/arm64**
+* `phelger/phorm` — for **linux/amd64** and **linux/arm64**
+* `phelger/phorm-arm64` — for **linux/arm64** only. It is only built for backwards compatibility - use `phelger/phorm` instead (up to v3.0.0, `phelger/phorm` was for linux/amd64 only)
 
 Both images are tagged with the specific version (e.g. `2.0.0`) as well as `latest`.
 
-The multi-architecture build script is located in `docker/build-all.sh`.
+The build script is located in `docker/build-all.sh`.
 It takes the released version as optional parameter (`./build-all.sh [version]`); without it, the version set in the script is used.
 
 # Phorm Updates
@@ -603,6 +603,7 @@ v3.0.1 - work in progress
 * The Docker image carries the OCI labels (`org.opencontainers.image.*`) and no longer contains the default Tomcat web applications
 * The Docker image sets `-XX:InitialRAMPercentage=10 -XX:MinRAMPercentage=50 -XX:MaxRAMPercentage=80`, so that the heap follows the memory limit of the container
 * The `Dockerfile` now always downloads the WAR from the GitHub release (build argument `VERSION`, required) instead of using the local `target/*.war`, so that a local `private-application.properties` is never part of the image
+* The default image `phelger/phorm` is now built for linux/amd64 and linux/arm64. `phelger/phorm-arm64` is still built for backwards compatibility only - use `phelger/phorm` instead
 
 v3.0.0 - 2026-11-29
 * New major version, because of these breaking changes:
