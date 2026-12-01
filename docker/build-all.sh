@@ -16,7 +16,13 @@
 # limitations under the License.
 #
 
-version=3.0.0
+# Usage: build-all.sh [version]
+#   version  The released version to build - default: 3.0.0
+if [ $# -gt 1 ]; then
+  echo "Usage: $0 [version]" >&2
+  exit 2
+fi
+version=${1:-3.0.0}
 
 #echo Docker login
 #echo "$DOCKER_TOKEN" | docker login -u "$DOCKER_USER" --password-stdin
@@ -26,5 +32,5 @@ docker buildx rm phorm
 set -e
 docker buildx create --name phorm --driver docker-container
 
-docker buildx build --platform=linux/amd64 --push --pull --build-arg PHORM_VERSION=$version -t phelger/phorm:$version -t phelger/phorm:latest -f ../Dockerfile ..
-docker buildx build --platform=linux/arm64 --push --pull --build-arg PHORM_VERSION=$version -t phelger/phorm-arm64:$version -t phelger/phorm-arm64:latest -f ../Dockerfile ..
+docker buildx build --platform=linux/amd64 --push --pull --build-arg VERSION=$version -t phelger/phorm:$version -t phelger/phorm:latest -f ../Dockerfile ..
+docker buildx build --platform=linux/arm64 --push --pull --build-arg VERSION=$version -t phelger/phorm-arm64:$version -t phelger/phorm-arm64:latest -f ../Dockerfile ..

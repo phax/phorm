@@ -17,16 +17,14 @@
 
 @echo off
 
-if "%1"=="" (
-  echo Usage: %~nx0 ^<phorm version^>
-  goto error
-)
+set VERSION=%1
+if "%VERSION%"=="" set VERSION=3.0.0
 
 cd ..
 call mvn clean install
 if errorlevel 1 goto error
 
-docker build --pull --build-arg PHORM_VERSION=%1 -t phelger/phorm .
+docker build --pull --build-arg VERSION=%VERSION% -t phelger/phorm .
 if errorlevel 1 goto error
 
 docker tag phelger/phorm phelger/valsvc

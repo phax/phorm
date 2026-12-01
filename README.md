@@ -530,12 +530,12 @@ or
 Building:
 
 ```shell
-docker build --pull --build-arg PHORM_VERSION=3.0.0 -t phelger/phorm .
+docker build --pull --build-arg VERSION=3.0.0 -t phelger/phorm .
 ```
 
 The `Dockerfile` always downloads the WAR of the given version from the [GitHub releases](https://github.com/phax/phorm/releases),
   never the one from a local build - so a local `private-application.properties` never ends up in the image.
-The build argument `PHORM_VERSION` is required.
+The build argument `VERSION` is required.
 
 The old image tag `phelger/valsvc` is also maintained for backwards compatibility:
 ```shell
@@ -558,7 +558,7 @@ Setting `CATALINA_OPTS` replaces the value from the `Dockerfile`, so its options
 ```shell
 docker run -d --name phorm -p 8080:8080 \
   -v /local/repositories:/phorm/repositories:ro \
-  -e CATALINA_OPTS="-Djava.security.egd=file:/dev/urandom -Dphorm.repositories.file=/phorm/repositories/repositories.xml" \
+  -e CATALINA_OPTS="-Djava.security.egd=file:/dev/urandom -XX:InitialRAMPercentage=10 -XX:MinRAMPercentage=50 -XX:MaxRAMPercentage=80 -XX:-UseBASE64Intrinsics -Dphorm.repositories.file=/phorm/repositories/repositories.xml" \
   phelger/phorm
 ```
 
@@ -577,6 +577,7 @@ Pre-built Docker images are available on Docker Hub:
 Both images are tagged with the specific version (e.g. `2.0.0`) as well as `latest`.
 
 The multi-architecture build script is located in `docker/build-all.sh`.
+It takes the released version as optional parameter (`./build-all.sh [version]`); without it, the version set in the script is used.
 
 # Phorm Updates
 
@@ -599,7 +600,9 @@ As an alternative to using `private-application.properties` you may also conside
 # News and noteworthy
 
 v3.0.1 - work in progress
-* The `Dockerfile` now always downloads the WAR from the GitHub release (build argument `PHORM_VERSION`, required) instead of using the local `target/*.war`, so that a local `private-application.properties` is never part of the image
+* The Docker image carries the OCI labels (`org.opencontainers.image.*`) and no longer contains the default Tomcat web applications
+* The Docker image sets `-XX:InitialRAMPercentage=10 -XX:MinRAMPercentage=50 -XX:MaxRAMPercentage=80`, so that the heap follows the memory limit of the container
+* The `Dockerfile` now always downloads the WAR from the GitHub release (build argument `VERSION`, required) instead of using the local `target/*.war`, so that a local `private-application.properties` is never part of the image
 
 v3.0.0 - 2026-11-29
 * New major version, because of these breaking changes:

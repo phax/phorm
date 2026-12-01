@@ -21,16 +21,16 @@ FROM ubuntu:latest AS build
 
 # The phorm version to package - the WAR is always taken from the GitHub release, never from a
 # local build, so that no local files (like "private-application.properties") end up in the image
-ARG PHORM_VERSION
-RUN test -n "$PHORM_VERSION" || { echo "The build argument PHORM_VERSION is required" >&2; exit 1; }
+# It is required: "${VERSION:?}" in the URL below fails the build if it is not set
+ARG VERSION
 
-# Install wget and unzip
+# Install unzip
 RUN apt-get update \
-  && apt-get install -y ca-certificates wget unzip \
+  && apt-get install -y unzip \
   && rm -rf /var/lib/apt/lists/*
 
-RUN wget -q -O phorm.war "https://github.com/phax/phorm/releases/download/phorm-$PHORM_VERSION/phorm-$PHORM_VERSION.war" \
-  && unzip phorm.war -d /phorm \
+ADD https://github.com/phax/phorm/releases/download/phorm-${VERSION:?}/phorm-${VERSION}.war phorm.war
+RUN unzip phorm.war -d /phorm \
   && rm -f /phorm/WEB-INF/classes/private-application.properties \
   && rm /phorm/WEB-INF/classes/application.properties \
   && mv /phorm/WEB-INF/classes/application.docker.properties /phorm/WEB-INF/classes/application.properties
@@ -38,6 +38,14 @@ RUN wget -q -O phorm.war "https://github.com/phax/phorm/releases/download/phorm-
 # Stage 2
 
 FROM tomcat:10.1-jre25
+
+ARG VERSION
+LABEL maintainer="Philip Helger <philip@helger.com>"
+LABEL org.opencontainers.image.title="phorm"
+LABEL org.opencontainers.image.description="Standalone XML document validation service based on phive and phive-rules"
+LABEL org.opencontainers.image.url="https://github.com/phax/phorm"
+LABEL org.opencontainers.image.licenses="Apache-2.0"
+LABEL org.opencontainers.image.version="${VERSION}"
 
 # Block the compromised eMudhra intermediate CA certificates (16 certificates, including the
 # ones cross-signed by Sectigo AAA), see https://github.com/phax/phoss-ap/issues/115
@@ -68,8 +76,21 @@ RUN BLOCKED="$JAVA_HOME/lib/security/blocked.certs" && \
 
 ENV CATALINA_OPTS="-Djava.security.egd=file:/dev/urandom"
 
+# MinRAMPercentage - for low memory containers (<250MB)
+# MaxRAMPercentage - for large memory containers (>250MB)
+# See: https://medium.com/pernod-ricard-tech/how-to-control-java-memory-in-tomcat-running-on-docker-cec267f858d4
+ENV CATALINA_OPTS="$CATALINA_OPTS -XX:InitialRAMPercentage=10 -XX:MinRAMPercentage=50 -XX:MaxRAMPercentage=80"
+
 # Disable the HotSpot Base64 intrinsic as mitigation for CVE-2026-114938 ("Java2Shell")
 ENV CATALINA_OPTS="$CATALINA_OPTS -XX:-UseBASE64Intrinsics"
+
+# Remove unused Tomcat web applications
+RUN rm -rf $CATALINA_HOME/webapps/manager \
+           $CATALINA_HOME/webapps/host-manager \
+           $CATALINA_HOME/webapps/docs \
+           $CATALINA_HOME/webapps/examples \
+           $CATALINA_HOME/webapps/ROOT \
+           $CATALINA_HOME/webapps.dist
 
 WORKDIR $CATALINA_HOME/webapps
 
