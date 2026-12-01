@@ -19,7 +19,7 @@
 -->
 <repositories xmlns="urn:fdc:com:helger:diver:repoconfig:v1.0">
   <!-- A relative basedir is resolved against the directory of this file -->
-  <repository id="example-rules" type="localfs" toptoc="diver-xml">
+  <repository id="example-rules" type="localfs" toptoc="diver-xml" writable="true">
     <property name="basedir">example-rules</property>
   </repository>
 </repositories>
