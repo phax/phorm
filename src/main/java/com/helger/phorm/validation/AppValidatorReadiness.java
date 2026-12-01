@@ -24,7 +24,8 @@ import com.helger.annotation.style.VisibleForTesting;
 
 /**
  * The readiness state of {@link AppValidator}. This is a separate class, because accessing
- * {@link AppValidator} triggers the loading of all built-in VES and blocks until it is finished.
+ * {@link AppValidator} triggers the loading of all built-in VES (if they are registered) and blocks
+ * until it is finished.
  * Phorm is ready, after the built-in VES and the external repositories were loaded successfully. A
  * reload of the external repositories sets the readiness according to its result.
  *
@@ -58,7 +59,8 @@ public final class AppValidatorReadiness
   /**
    * Load all built-in VES of {@link AppValidator} and afterwards the external repositories
    * configured in <code>phorm.repositories.file</code>. Only if both succeed, the readiness changes
-   * to <code>true</code>. Any error is logged and the readiness stays <code>false</code>.
+   * to <code>true</code>. Any error is logged and the readiness stays <code>false</code> - this
+   * includes disabled built-in rules without configured external repositories.
    *
    * @return <code>true</code> if everything was loaded, <code>false</code> if not.
    */
@@ -68,8 +70,11 @@ public final class AppValidatorReadiness
     try
     {
       LOGGER.info ("Starting to load all VES");
-      final int nCount = AppValidator.getAllVES ().size ();
-      LOGGER.info ("Finished loading " + nCount + " built-in VES");
+      // Touching the class loads all built-in VES, if they are registered
+      if (AppValidator.isBuiltinVESRegistered ())
+        LOGGER.info ("Registered " + AppValidator.getBuiltinVESCount () + " built-in VES");
+      else
+        LOGGER.info ("The built-in VES are not registered");
 
       // Throws an InitializationException on error
       AppValidator.initExternalRepositories ();

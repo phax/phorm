@@ -106,6 +106,17 @@ public final class AppConfig
     return getConfig ().getAsString ("phorm.repositories.file");
   }
 
+  /**
+   * @return <code>true</code> if the built-in rules of phive-rules should be registered (the
+   *         default), <code>false</code> if only the rules of the external repositories should be
+   *         used. <code>false</code> requires <code>phorm.repositories.file</code> to be set.
+   * @since 3.0.1
+   */
+  public static boolean isBuiltinRulesEnabled ()
+  {
+    return getConfig ().getAsBoolean ("phorm.builtinrules.enabled", true);
+  }
+
   public static boolean isUseHttp400OnValidationFailure ()
   {
     return _getAsBooleanWithFallback ("phorm.api.response.onfailure.http400",

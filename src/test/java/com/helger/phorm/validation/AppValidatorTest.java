@@ -18,9 +18,13 @@ package com.helger.phorm.validation;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+
+import com.helger.base.exception.InitializationException;
+import com.helger.diagnostics.error.list.ErrorList;
 
 /**
  * Test class for class {@link AppValidator}.
@@ -53,5 +57,24 @@ public class AppValidatorTest
       AppValidatorReadiness.onExternalRepositoriesReloaded (true);
     }
     assertTrue (AppValidatorReadiness.isReady ());
+  }
+
+  @Test
+  public void testBuiltinNotRegisteredWithoutExternalRepositories ()
+  {
+    // Previous tests may have loaded the external repositories of a local configuration
+    assertTrue (AppValidator.loadExternalRepositories (null, ERepositoryLoadTrigger.RELOAD, new ErrorList ())
+                            .isSuccess ());
+    AppValidator.setBuiltinVESRegistered (false);
+    try
+    {
+      assertThrows (InitializationException.class, () -> AppValidator.initExternalRepositories (null));
+    }
+    finally
+    {
+      AppValidator.setBuiltinVESRegistered (true);
+    }
+    // Allowed with the built-in VES
+    AppValidator.initExternalRepositories (null);
   }
 }

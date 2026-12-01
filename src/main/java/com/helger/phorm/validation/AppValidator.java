@@ -29,6 +29,7 @@ import org.slf4j.LoggerFactory;
 import com.helger.annotation.Nonnegative;
 import com.helger.annotation.concurrent.GuardedBy;
 import com.helger.annotation.style.ReturnsMutableCopy;
+import com.helger.annotation.style.VisibleForTesting;
 import com.helger.base.concurrent.SimpleReadWriteLock;
 import com.helger.base.exception.InitializationException;
 import com.helger.base.state.ESuccess;
@@ -70,10 +71,30 @@ public class AppValidator
 {
   private static final Logger LOGGER = LoggerFactory.getLogger (AppValidator.class);
 
+  /**
+   * All built-in VES. They are only loaded on first access of this class: when they are registered
+   * or when a requirement of an external VES can't be resolved within its repository. The JVM
+   * guarantees that the class is initialised exactly once.
+   */
+  private static final class BuiltinVES
+  {
+    // Never changes after the static initialisation and has its own lock
+    static final ValidationExecutorSetRegistry <IValidationSourceXML> VESREG = new ValidationExecutorSetRegistry <> ();
+    static final int COUNT;
+    static
+    {
+      LOGGER.info ("Loading all built-in VES");
+      PhiveRulesValidation.initPhiveRules (VESREG);
+      PhiveRulesLegacyValidation.initPhiveRulesLegacy (VESREG);
+      COUNT = VESREG.getAll ().size ();
+      LOGGER.info ("Finished loading " + COUNT + " built-in VES");
+    }
+
+    private BuiltinVES ()
+    {}
+  }
+
   private static final ValidationExecutorSetRegistry <IValidationSourceXML> VESREG = new ValidationExecutorSetRegistry <> ();
-  // Only the built-in VES, to resolve the requirements of external VES. Never changes after the
-  // static initialisation and has its own lock.
-  private static final ValidationExecutorSetRegistry <IValidationSourceXML> BUILTIN_VESREG = new ValidationExecutorSetRegistry <> ();
   private static final IValidityDeterminator <IValidationSourceXML> VD = IValidityDeterminator.createDefault ();
   // Guards the registry against lookups while the external VES are swapped
   private static final SimpleReadWriteLock RW_LOCK = new SimpleReadWriteLock ();
@@ -84,20 +105,60 @@ public class AppValidator
   private static final ICommonsList <String> EXTERNAL_REPO_IDS = new CommonsArrayList <> ();
   @GuardedBy ("RW_LOCK")
   private static OffsetDateTime s_aExternalLoadDT;
-  private static final int BUILTIN_VES_COUNT;
+  @GuardedBy ("RW_LOCK")
+  private static boolean s_bBuiltinVESRegistered = false;
   static
   {
-    PhiveRulesValidation.initPhiveRules (VESREG);
-    PhiveRulesLegacyValidation.initPhiveRulesLegacy (VESREG);
-    // Same instances, so no additional memory for the rules is needed
-    final ICommonsList <IValidationExecutorSet <IValidationSourceXML>> aBuiltinVES = VESREG.getAll ();
-    for (final IValidationExecutorSet <IValidationSourceXML> aVES : aBuiltinVES)
-      BUILTIN_VESREG.registerValidationExecutorSet (aVES);
-    BUILTIN_VES_COUNT = aBuiltinVES.size ();
+    if (AppConfig.isBuiltinRulesEnabled ())
+      setBuiltinVESRegistered (true);
+    else
+      LOGGER.info ("The built-in VES are not registered, as configured. They are only loaded if an external VES requires one of them");
   }
 
   private AppValidator ()
   {}
+
+  /**
+   * Register or unregister all built-in VES. Registering loads them, if they are not yet loaded. The
+   * built-in VES stay available for the resolution of requirements of external VES in any case. Only allowed while no external VES are loaded,
+   * because their VESIDs are only checked against the built-in VES that are registered at the time
+   * of loading.
+   *
+   * @param bRegistered
+   *        <code>true</code> to register all built-in VES, <code>false</code> to unregister them.
+   * @throws IllegalStateException
+   *         if external VES are loaded
+   * @since 3.0.1
+   */
+  @VisibleForTesting
+  static void setBuiltinVESRegistered (final boolean bRegistered)
+  {
+    RW_LOCK.writeLocked ( () -> {
+      if (bRegistered == s_bBuiltinVESRegistered)
+        return;
+      if (EXTERNAL_VESIDS.isNotEmpty ())
+        throw new IllegalStateException ("The registration of the built-in VES can't be changed while external VES are loaded");
+
+      // Same instances, so no additional memory for the rules is needed
+      for (final IValidationExecutorSet <IValidationSourceXML> aVES : BuiltinVES.VESREG.getAll ())
+        if (bRegistered)
+          VESREG.registerValidationExecutorSet (aVES);
+        else
+          VESREG.unregisterValidationExecutorSet (aVES.getID ());
+      s_bBuiltinVESRegistered = bRegistered;
+    });
+  }
+
+  /**
+   * @return <code>true</code> if the built-in VES are registered and can be used for validation,
+   *         <code>false</code> if they are only used to resolve the requirements of external VES.
+   *         Configured via <code>phorm.builtinrules.enabled</code>.
+   * @since 3.0.1
+   */
+  public static boolean isBuiltinVESRegistered ()
+  {
+    return RW_LOCK.readLockedBoolean ( () -> s_bBuiltinVESRegistered);
+  }
 
   @NonNull
   public static ICommonsList <IValidationExecutorSet <IValidationSourceXML>> getAllVES ()
@@ -167,13 +228,16 @@ public class AppValidator
   }
 
   /**
-   * @return The number of built-in VES. Never changes.
+   * @return The number of registered built-in VES. <code>0</code> if the built-in VES are not
+   *         registered.
    * @since 3.0.0
+   * @see #isBuiltinVESRegistered()
    */
   @Nonnegative
   public static int getBuiltinVESCount ()
   {
-    return BUILTIN_VES_COUNT;
+    // Don't load the built-in VES only to count them
+    return isBuiltinVESRegistered () ? BuiltinVES.COUNT : 0;
   }
 
   /**
@@ -211,7 +275,8 @@ public class AppValidator
 
   /**
    * Resolve a VES required by an external VES, that is not contained in the repository of the
-   * external VES, against the built-in VES. External VES of other repositories are never used.
+   * external VES, against the built-in VES. External VES of other repositories are never used. The
+   * built-in VES are loaded, if they are not yet loaded - also if they are not registered.
    *
    * @param aRequiredVES
    *        The requirement to resolve. May not be <code>null</code>.
@@ -224,7 +289,7 @@ public class AppValidator
   private static IValidationExecutorSet <IValidationSourceXML> _resolveBuiltinRequirement (final LoadedVES.@NonNull RequiredVES aRequiredVES,
                                                                                             @NonNull final ErrorList aErrorList)
   {
-    final IValidationExecutorSet <IValidationSourceXML> ret = BUILTIN_VESREG.getOfID (aRequiredVES.getRequiredVESID ());
+    final IValidationExecutorSet <IValidationSourceXML> ret = BuiltinVES.VESREG.getOfID (aRequiredVES.getRequiredVESID ());
     if (ret != null)
       LOGGER.info ("Resolved the required VESID '" +
                    aRequiredVES.getRequiredVESID ().getAsSingleID () +
@@ -300,7 +365,7 @@ public class AppValidator
    * previously loaded external VES with them. The replacement is atomic: if any error occurs,
    * nothing is changed. A VESID that is already registered as a built-in VES is an error. A VES
    * required by an external VES is searched in the same repository first and then in the built-in
-   * VES.
+   * VES - also if the built-in VES are not registered.
    *
    * @param aConfigFile
    *        The repository configuration file. May be <code>null</code> to remove all external VES.
@@ -352,18 +417,22 @@ public class AppValidator
   }
 
   /**
-   * Load the external repositories as configured in <code>phorm.repositories.file</code>. Called
-   * once after the application startup by {@link AppValidatorReadiness}.
+   * Load the external repositories from the provided configuration file.
    *
+   * @param aConfigFile
+   *        The repository configuration file. May be <code>null</code> if none is configured.
    * @throws InitializationException
-   *         if loading failed. Phorm does not become ready in that case.
-   * @since 3.0.0
+   *         if loading failed, or if no configuration file is provided although the built-in VES
+   *         are not registered.
+   * @since 3.0.1
    */
-  public static void initExternalRepositories ()
+  @VisibleForTesting
+  static void initExternalRepositories (@Nullable final File aConfigFile)
   {
-    final File aConfigFile = getConfiguredRepositoriesFile ();
     if (aConfigFile == null)
     {
+      if (!isBuiltinVESRegistered ())
+        throw new InitializationException ("The built-in rules are disabled ('phorm.builtinrules.enabled' is 'false'), but no external repositories are configured ('phorm.repositories.file' is empty)");
       LOGGER.info ("No external repositories are configured");
       return;
     }
@@ -378,6 +447,20 @@ public class AppValidator
                                                                x -> x.getAsString (CApp.DEFAULT_LOCALE))
                                                       .separator ("\n  ")
                                                       .build ());
+  }
+
+  /**
+   * Load the external repositories as configured in <code>phorm.repositories.file</code>. Called
+   * once after the application startup by {@link AppValidatorReadiness}.
+   *
+   * @throws InitializationException
+   *         if loading failed, or if no external repositories are configured although the built-in
+   *         VES are not registered. Phorm does not become ready in that case.
+   * @since 3.0.0
+   */
+  public static void initExternalRepositories ()
+  {
+    initExternalRepositories (getConfiguredRepositoriesFile ());
   }
 
   @NonNull

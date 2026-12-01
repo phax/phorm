@@ -20,6 +20,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import java.io.File;
@@ -407,6 +408,54 @@ public final class AppValidatorExternalRepositoryTest
     assertTrue (aErrorList.getAllErrors ().getFirstOrNull ().getErrorText (CApp.DEFAULT_LOCALE).contains ("built-in"));
     assertEquals (nBuiltinCount, AppValidator.getAllVES ().size ());
     assertTrue (AppValidator.getAllExternalVESIDs ().isEmpty ());
+  }
+
+  @Test
+  public void testBuiltinNotRegistered ()
+  {
+    final int nBuiltinCount = AppValidator.getBuiltinVESCount ();
+    AppValidator.setBuiltinVESRegistered (false);
+    try
+    {
+      assertFalse (AppValidator.isBuiltinVESRegistered ());
+      assertEquals (0, AppValidator.getBuiltinVESCount ());
+      assertTrue (AppValidator.getAllVES ().isEmpty ());
+      assertFalse (AppValidator.containsVES (s_aBuiltinVES.getID ()));
+
+      // A VESID of a built-in VES is no duplicate, and requirements are still resolved against the
+      // built-in VES
+      final ErrorList aErrorList = new ErrorList ();
+      assertTrue (aErrorList.toString (),
+                  AppValidator.loadExternalRepositories (_createConfig ("builtin-not-registered.xml",
+                                                                        _repo ("repo-builtin", "diver-xml") +
+                                                                                                         _repo ("repo-req-builtin",
+                                                                                                                "diver-xml")),
+                                                         ERepositoryLoadTrigger.RELOAD,
+                                                         aErrorList)
+                              .isSuccess ());
+      assertFalse (aErrorList.toString (), aErrorList.containsAtLeastOneError ());
+      assertEquals (3, AppValidator.getAllVES ().size ());
+      assertEquals (0, AppValidator.getBuiltinVESCount ());
+      assertEquals (3, AppValidator.getExternalVESCount ());
+      assertEquals ("repo-builtin", AppValidator.getExternalRepositoryIDOfVES (s_aBuiltinVES.getID ()));
+      assertEquals (s_aBuiltinVES.getAllExecutors ().size () + 1,
+                    AppValidator.getVES (VESID_REQ_BUILTIN).getAllExecutors ().size ());
+
+      // Can't be changed while external VES are loaded
+      assertThrows (IllegalStateException.class, () -> AppValidator.setBuiltinVESRegistered (true));
+
+      assertTrue (AppValidator.loadExternalRepositories (null, ERepositoryLoadTrigger.RELOAD, new ErrorList ())
+                              .isSuccess ());
+      assertTrue (AppValidator.getAllVES ().isEmpty ());
+    }
+    finally
+    {
+      AppValidator.setBuiltinVESRegistered (true);
+    }
+    assertTrue (AppValidator.isBuiltinVESRegistered ());
+    assertEquals (nBuiltinCount, AppValidator.getBuiltinVESCount ());
+    assertEquals (nBuiltinCount, AppValidator.getAllVES ().size ());
+    assertTrue (AppValidator.containsVES (s_aBuiltinVES.getID ()));
   }
 
   @Test

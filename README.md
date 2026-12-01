@@ -63,6 +63,8 @@ Two configuration properties make Phorm usable as a gate and not just as a repor
   If it is empty (the default), the admin API is disabled.
 * **`phorm.repositories.file`**: the path to an XML file describing additional external validation repositories - see *External repositories* below.
   If it is empty (the default), only the built-in rules are available.
+* **`phorm.builtinrules.enabled`**: if `false`, the built-in rules are not registered, so that only the rules of the external repositories can be used.
+  The default is `true`. `false` is only allowed together with `phorm.repositories.file` - see *External repositories* below.
 * **`phorm.api.response.onfailure.http400`** - if `true` (the default), a failed validation is answered with HTTP 400
   instead of HTTP 200, so the caller can use the HTTP status alone as the gate decision, without parsing the result
   structure first
@@ -455,6 +457,8 @@ It supports the following settings:
 * **`phorm.telemetry.enabled`**: a flag that enables in-process OpenTelemetry SDK initialisation at startup so spans and metrics are exported.
   The default is `false` — when disabled, every telemetry call inside Phorm collapses to a cheap no-op and no OTel network connection is opened.
   Set to `true` to opt in.
+* **`phorm.builtinrules.enabled`**: a flag that indicates, if the built-in rules from phive-rules should be registered or not.
+  The default is `true`. Set to `false` to use only the rules of the external repositories (since v3.0.1) - see *External repositories* below.
 
 ## External repositories
 
@@ -478,6 +482,7 @@ The repositories are described in an XML file, referenced by `phorm.repositories
 * The loaded VES are used by `/api/validate/{vesid}` exactly like the built-in ones. They are not considered by the document type detection of `/api/determinedoctype`, `/api/dd_and_validate` and `/api/hybrid_validate`
 * Use `/api/admin/repositories/reload` to reload the repositories without a restart
 * The folder [example-repository](example-repository) contains a small example repository for testing
+* With `phorm.builtinrules.enabled=false` (since v3.0.1), the built-in rules are not registered and only the VES of the external repositories can be used - by `/api/validate/{vesid}`, `/api/get/vesids` and the root page. The built-in rules are only loaded, if an external VES requires a VES that is not contained in its repository - then all of them are loaded, and they can be required as described above. As no built-in VESID is registered, an external VES may use a built-in VESID. The document type detection of `/api/determinedoctype` still works, but `/api/dd_and_validate` and `/api/hybrid_validate` can't resolve the detected built-in VESID. If `phorm.repositories.file` is empty, this setting is an error and Phorm does not become ready
 
 ## OpenTelemetry
 
@@ -493,7 +498,7 @@ When `phorm.telemetry.enabled=true`, Phorm initialises the OpenTelemetry SDK onc
 
 See the [OpenTelemetry SDK autoconfigure docs](https://github.com/open-telemetry/opentelemetry-java/tree/main/sdk-extensions/autoconfigure) for the full list. Span names are documented in `com.helger.phorm.telemetry.CPhormTelemetry` (`phorm.api.*`, `phorm.auth.check`, `phorm.payload.read`, `phorm.xml.parse`, `phorm.ddd.determine`, `phorm.vesid.resolve`, `phorm.phive.validate`, `phorm.kaltblut.*`, `phorm.repositories.load`, `phorm.repositories.load_repository`); metric names are in `com.helger.phorm.telemetry.PhormMetrics` (`phorm.requests.received`, `phorm.validation.runs`, `phorm.validation.duration`, `phorm.validation.findings`, `phorm.payload.bytes`, `phorm.ddd.determinations`, `phorm.vesid.resolutions`, `phorm.kaltblut.*`, `phorm.repositories.loads`, `phorm.ves.registry.size`).
 
-The gauge `phorm.ves.registry.size` has one value per attribute `source` - `builtin` and `external` - their sum is the total number of registered VES.
+The gauge `phorm.ves.registry.size` has one value per attribute `source` - `builtin` and `external` - their sum is the total number of registered VES (`builtin` is `0` with `phorm.builtinrules.enabled=false`).
 For a VES of an external repository, `phorm.phive.validate` carries the attribute `phorm.vesid.repository` and the metrics `phorm.validation.runs` and `phorm.validation.duration` the attribute `repository`, both with the repository ID - they are absent for the built-in VES.
 The span `phorm.repositories.load` carries `phorm.repositories.trigger` (`startup` or `reload`, also the metric attribute `trigger` of `phorm.repositories.loads`) and `phorm.repositories.errors`, and has the status error if loading failed. Its child span `phorm.repositories.load_repository` per repository carries `phorm.repository.id`, `phorm.repository.ves_found`, `phorm.repository.ves_loaded` and `phorm.repository.errors`.
 
@@ -600,6 +605,7 @@ As an alternative to using `private-application.properties` you may also conside
 # News and noteworthy
 
 v3.0.1 - work in progress
+* Added the new configuration property `phorm.builtinrules.enabled` (default `true`). If `false`, the built-in rules are not registered and only the rules of the external repositories are used. The built-in rules are then only loaded, if an external VES requires one of them. It requires `phorm.repositories.file` to be set
 * The Docker image carries the OCI labels (`org.opencontainers.image.*`) and no longer contains the default Tomcat web applications
 * The Docker image sets `-XX:InitialRAMPercentage=10 -XX:MinRAMPercentage=50 -XX:MaxRAMPercentage=80`, so that the heap follows the memory limit of the container
 * The `Dockerfile` now always downloads the WAR from the GitHub release (build argument `VERSION`, required) instead of using the local `target/*.war`, so that a local `private-application.properties` is never part of the image
