@@ -79,14 +79,14 @@ public class AppValidator
   private static final class BuiltinVES
   {
     // Never changes after the static initialisation and has its own lock
-    static final ValidationExecutorSetRegistry <IValidationSourceXML> VESREG = new ValidationExecutorSetRegistry <> ();
+    static final ValidationExecutorSetRegistry <IValidationSourceXML> BUILT_IN_VESREG = new ValidationExecutorSetRegistry <> ();
     static final int COUNT;
     static
     {
       LOGGER.info ("Loading all built-in VES");
-      PhiveRulesValidation.initPhiveRules (VESREG);
-      PhiveRulesLegacyValidation.initPhiveRulesLegacy (VESREG);
-      COUNT = VESREG.getAll ().size ();
+      PhiveRulesValidation.initPhiveRules (BUILT_IN_VESREG);
+      PhiveRulesLegacyValidation.initPhiveRulesLegacy (BUILT_IN_VESREG);
+      COUNT = BUILT_IN_VESREG.getAll ().size ();
       LOGGER.info ("Finished loading " + COUNT + " built-in VES");
     }
 
@@ -119,10 +119,10 @@ public class AppValidator
   {}
 
   /**
-   * Register or unregister all built-in VES. Registering loads them, if they are not yet loaded. The
-   * built-in VES stay available for the resolution of requirements of external VES in any case. Only allowed while no external VES are loaded,
-   * because their VESIDs are only checked against the built-in VES that are registered at the time
-   * of loading.
+   * Register or unregister all built-in VES. Registering loads them, if they are not yet loaded.
+   * The built-in VES stay available for the resolution of requirements of external VES in any case.
+   * Only allowed while no external VES are loaded, because their VESIDs are only checked against
+   * the built-in VES that are registered at the time of loading.
    *
    * @param bRegistered
    *        <code>true</code> to register all built-in VES, <code>false</code> to unregister them.
@@ -133,14 +133,14 @@ public class AppValidator
   @VisibleForTesting
   static void setBuiltinVESRegistered (final boolean bRegistered)
   {
-    RW_LOCK.writeLocked ( () -> {
+    RW_LOCK.writeLocked (() -> {
       if (bRegistered == s_bBuiltinVESRegistered)
         return;
       if (EXTERNAL_VESIDS.isNotEmpty ())
         throw new IllegalStateException ("The registration of the built-in VES can't be changed while external VES are loaded");
 
       // Same instances, so no additional memory for the rules is needed
-      for (final IValidationExecutorSet <IValidationSourceXML> aVES : BuiltinVES.VESREG.getAll ())
+      for (final IValidationExecutorSet <IValidationSourceXML> aVES : BuiltinVES.BUILT_IN_VESREG.getAll ())
         if (bRegistered)
           VESREG.registerValidationExecutorSet (aVES);
         else
@@ -157,7 +157,7 @@ public class AppValidator
    */
   public static boolean isBuiltinVESRegistered ()
   {
-    return RW_LOCK.readLockedBoolean ( () -> s_bBuiltinVESRegistered);
+    return RW_LOCK.readLockedBoolean (() -> s_bBuiltinVESRegistered);
   }
 
   @NonNull
@@ -287,9 +287,9 @@ public class AppValidator
    */
   @Nullable
   private static IValidationExecutorSet <IValidationSourceXML> _resolveBuiltinRequirement (final LoadedVES.@NonNull RequiredVES aRequiredVES,
-                                                                                            @NonNull final ErrorList aErrorList)
+                                                                                           @NonNull final ErrorList aErrorList)
   {
-    final IValidationExecutorSet <IValidationSourceXML> ret = BuiltinVES.VESREG.getOfID (aRequiredVES.getRequiredVESID ());
+    final IValidationExecutorSet <IValidationSourceXML> ret = BuiltinVES.BUILT_IN_VESREG.getOfID (aRequiredVES.getRequiredVESID ());
     if (ret != null)
       LOGGER.info ("Resolved the required VESID '" +
                    aRequiredVES.getRequiredVESID ().getAsSingleID () +
@@ -315,8 +315,8 @@ public class AppValidator
     {
       LOGGER.info ("Loading external repositories from '" + aConfigFile.getAbsolutePath () + "'");
       final ExternalVESLoader.LoadResult aResult = ExternalVESLoader.load (aConfigFile,
-                                                                                  AppValidator::_resolveBuiltinRequirement,
-                                                                                  aErrorList);
+                                                                           AppValidator::_resolveBuiltinRequirement,
+                                                                           aErrorList);
       if (aResult == null)
         return ESuccess.FAILURE;
       aNewRepoIDs = aResult.getAllRepositoryIDs ();
