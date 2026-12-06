@@ -33,6 +33,7 @@ import com.helger.json.IJsonObject;
 import com.helger.json.JsonObject;
 import com.helger.mime.CMimeType;
 import com.helger.mime.MimeType;
+import com.helger.phive.api.CPhiveVersion;
 import com.helger.phorm.AppConfig;
 import com.helger.phorm.AppVersion;
 import com.helger.servlet.response.UnifiedResponse;
@@ -61,6 +62,7 @@ public class StatusXServletHandler implements IXServletSimpleHandler
     aStatusData.add ("version.pp", AppVersion.getVersionNumber ());
     aStatusData.add ("version.java", SystemProperties.getJavaVersion ());
     aStatusData.add ("version.dd", DDDVersion.getVersionNumber ());
+    aStatusData.add ("version.phive", CPhiveVersion.BUILD_VERSION);
     aStatusData.add ("global.debug", GlobalDebug.isDebugMode ());
     aStatusData.add ("global.production", GlobalDebug.isProductionMode ());
 
