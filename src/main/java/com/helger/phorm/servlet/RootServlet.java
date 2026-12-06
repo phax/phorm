@@ -25,12 +25,12 @@ import com.helger.html.hc.html.traits.IHCTrait;
 import com.helger.http.EHttpMethod;
 import com.helger.phive.api.executorset.IValidationExecutorSet;
 import com.helger.phive.xml.source.IValidationSourceXML;
-import com.helger.photon.app.html.PhotonHTMLHelper;
-import com.helger.servlet.response.UnifiedResponse;
-import com.helger.url.SimpleURL;
 import com.helger.phorm.AppConfig;
 import com.helger.phorm.CApp;
 import com.helger.phorm.validation.AppValidator;
+import com.helger.photon.app.html.PhotonHTMLHelper;
+import com.helger.servlet.response.UnifiedResponse;
+import com.helger.url.SimpleURL;
 import com.helger.web.scope.IRequestWebScopeWithoutResponse;
 import com.helger.xservlet.AbstractXServlet;
 import com.helger.xservlet.handler.simple.IXServletSimpleHandler;
@@ -49,6 +49,10 @@ public class RootServlet extends AbstractXServlet
       final HCHtml h = new HCHtml ().setLanguage ("en");
       h.head ().setPageTitle (CApp.APP_NAME);
       h.body ().addChild (h3 (CApp.APP_NAME));
+      h.body ()
+       .addChild (div (a (new SimpleURL ("api/openapi.json")).addChild ("OpenAPI description")).addChild (" | ")
+                                                                                               .addChild (a (new SimpleURL (CApp.PROJECT_URL)).setTargetBlank ()
+                                                                                                                                              .addChild ("phorm on GitHub")));
       if (AppConfig.isTestVersion ())
       {
         {
@@ -67,6 +71,8 @@ public class RootServlet extends AbstractXServlet
                                             .addChild (" to detect the payload type"));
           aUL.addItem (div ("HTTP POST to ").addChild (code ("/api/dd_and_validate"))
                                             .addChild (" to detect the payload type and perform a validation based on the result"));
+          aUL.addItem (div ("HTTP GET to").addChild (a (new SimpleURL ("api/openapi.json")).addChild (code ("/api/openapi.json")))
+                                          .addChild (" to get the OpenAPI 3.1 description of all APIs"));
 
           h.body ().addChild (div ("Supported APIs are:").addChild (aUL));
         }

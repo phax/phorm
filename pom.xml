@@ -330,6 +330,13 @@
       <artifactId>ph-unittest-support-ext</artifactId>
       <scope>test</scope>
     </dependency>
+    <!-- To check the OpenAPI document and the JSON responses -->
+    <dependency>
+      <groupId>com.networknt</groupId>
+      <artifactId>json-schema-validator</artifactId>
+      <version>3.0.9</version>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
 
   <build>

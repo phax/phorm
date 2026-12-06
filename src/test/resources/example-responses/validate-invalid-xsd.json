@@ -1,0 +1,64 @@
+{
+  "invocationDateTime": "2026-12-06T20:44:32.055691Z",
+  "invocationDurationMillis": 2,
+  "formatVersion": "2.0",
+  "validationDateTime": "2026-12-06T21:44:32.055758+01:00",
+  "validationSource": {
+    "sourceTypeID": "xml",
+    "partialSource": false
+  },
+  "ves": {
+    "vesid": "eu.peppol.bis3:invoice:2026.5",
+    "name": "OpenPeppol UBL Invoice (2026.5) (aka BIS Billing 3.0.22)",
+    "deprecated": false,
+    "status": {
+      "lastModification": "2026-12-06T21:44:01.923+01:00",
+      "type": "valid",
+      "validFrom": "2026-08-17T00:00:00Z"
+    }
+  },
+  "validity": "invalid",
+  "success": false,
+  "interrupted": true,
+  "mostSevereErrorLevel": "ERROR",
+  "results": [
+    {
+      "success": "FALSE",
+      "validity": "invalid",
+      "artifactType": "xsd",
+      "artifactPathType": "classpath",
+      "artifactPath": "external/schemas/ubl21/maindoc/UBL-Invoice-2.1.xsd",
+      "items": [
+        {
+          "errorLevel": "ERROR",
+          "errorText": "[SAX] cvc-complex-type.2.4.a: Invalid content was found starting with element '{\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\":DueDate}'. One of '{\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\":CopyIndicator, \"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\":UUID, \"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\":IssueDate}' is expected.",
+          "exception": {
+            "class": "org.xml.sax.SAXParseException",
+            "message": "cvc-complex-type.2.4.a: Invalid content was found starting with element '{\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\":DueDate}'. One of '{\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\":CopyIndicator, \"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\":UUID, \"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\":IssueDate}' is expected.",
+            "stackTrace": "org.xml.sax.SAXParseException; cvc-complex-type.2.4.a: Invalid content was found starting with element '{\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\":DueDate}'. One of '{\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\":CopyIndicator, \"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\":UUID, \"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\":IssueDate}' is expected.\n1.: java.xml/com.sun.org.apache.xerces.internal.util.ErrorHandlerWrapper.createSAXParseException(ErrorHandlerWrapper.java:204)\n2.: java.xml/com.sun.org.apache.xerces.internal.util.ErrorHandlerWrapper.error(ErrorHandlerWrapper.java:135)\n3.: java.xml/com.sun.org.apache.xerces.internal.impl.XMLErrorReporter.reportError(XMLErrorReporter.java:396)\n4.: java.xml/com.sun.org.apache.xerces.internal.impl.XMLErrorReporter.reportError(XMLErrorReporter.java:327)\n5.: java.xml/com.sun.org.apache.xerces.internal.impl.XMLErrorReporter.reportError(XMLErrorReporter.java:284)\n6.: java.xml/com.sun.org.apache.xerces.internal.impl.xs.XMLSchemaValidator$XSIErrorReporter.reportError(XMLSchemaValidator.java:512)\n7.: java.xml/com.sun.org.apache.xerces.internal.impl.xs.XMLSchemaValidator.reportSchemaError(XMLSchemaValidator.java:3596)\n8.: java.xml/com.sun.org.apache.xerces.internal.impl.xs.XMLSchemaValidator.handleStartElement(XMLSchemaValidator.java:1972)\n9.: java.xml/com.sun.org.apache.xerces.internal.impl.xs.XMLSchemaValidator.startElement(XMLSchemaValidator.java:830)\n10.: java.xml/com.sun.org.apache.xerces.internal.jaxp.validation.DOMValidatorHelper.beginNode(DOMValidatorHelper.java:277)\n11.: java.xml/com.sun.org.apache.xerces.internal.jaxp.validation.DOMValidatorHelper.validate(DOMValidatorHelper.java:244)\n12.: java.xml/com.sun.org.apache.xerces.internal.jaxp.validation.DOMValidatorHelper.validate(DOMValidatorHelper.java:190)\n13.: java.xml/com.sun.org.apache.xerces.internal.jaxp.validation.ValidatorImpl.validate(ValidatorImpl.java:108)\n14.: com.helger.xml.schema.XMLSchemaValidationHelper.validate(XMLSchemaValidationHelper.java:238)\n15.: com.helger.phive.xml.xsd.ValidationExecutorXSD.applyValidation(ValidationExecutorXSD.java:280)\n16.: com.helger.phive.xml.xsd.ValidationExecutorXSD.applyValidation(ValidationExecutorXSD.java:68)\n17.: com.helger.phive.api.execute.ValidationExecutionManager.executeValidation(ValidationExecutionManager.java:118)\n18.: com.helger.phive.api.execute.IValidationExecutionManager.executeValidation(IValidationExecutionManager.java:66)\n19.: com.helger.phive.api.execute.ValidationExecutionManager.executeValidation(ValidationExecutionManager.java:194)\n20.: com.helger.phorm.validation.AppValidator.lambda$validate$10(AppValidator.java:481)\n21.: com.helger.telemetry.Telemetry.withSpan(Telemetry.java:131)\n22.: com.helger.phorm.validation.AppValidator.validate(AppValidator.java:476)\n23.: com.helger.phorm.api.ApiPostValidate.lambda$invokeAPI$3(ApiPostValidate.java:191)\n24.: com.helger.phorm.api.CommonAPIInvoker.invoke(CommonAPIInvoker.java:46)\n25.: com.helger.phorm.api.ApiPostValidate.invokeAPI(ApiPostValidate.java:304)\n26.: com.helger.phorm.api.AbstractAPIInvoker.lambda$invokeAPI$1(AbstractAPIInvoker.java:177)\n27.: com.helger.telemetry.Telemetry.withSpanVoidThrowing(Telemetry.java:243)\n28.: com.helger.phorm.api.AbstractAPIInvoker.invokeAPI(AbstractAPIInvoker.java:169)\n29.: com.helger.photon.api.InvokableAPIDescriptor.invokeAPI(InvokableAPIDescriptor.java:198)\n30.: com.helger.photon.api.APIInvoker.lambda$invoke$3(APIInvoker.java:84)\n31.: com.helger.telemetry.Telemetry.withSpanVoidThrowing(Telemetry.java:243)\n32.: com.helger.photon.api.APIInvoker.invoke(APIInvoker.java:72)\n33.: com.helger.photon.api.servlet.APIXServletHandler.handleRequest(APIXServletHandler.java:132)\n34.: com.helger.xservlet.handler.simple.XServletHandlerToSimpleHandler.onRequest(XServletHandlerToSimpleHandler.java:249)\n35.: com.helger.xservlet.AbstractXServlet._invokeHandler(AbstractXServlet.java:343)\n36.: com.helger.xservlet.AbstractXServlet.service(AbstractXServlet.java:529)\n37.: jakarta.servlet.http.HttpServlet.service(HttpServlet.java:614)\n38.: com.helger.xservlet.AbstractXServlet.service(AbstractXServlet.java:584)\n  [27 elements omitted -- org.eclipse.jetty.ee10.servlet.ServletHolder$NotAsync.service(ServletHolder.java:1388)]"
+          }
+        }
+      ],
+      "durationMS": 1
+    },
+    {
+      "success": "UNDEFINED",
+      "validity": "skipped",
+      "artifactType": "schematron-xslt2",
+      "artifactPathType": "classpath",
+      "artifactPath": "external/schematron/openpeppol/2026.5/xslt/CEN-EN16931-UBL.xslt",
+      "items": [],
+      "durationMS": 0
+    },
+    {
+      "success": "UNDEFINED",
+      "validity": "skipped",
+      "artifactType": "schematron-xslt2",
+      "artifactPathType": "classpath",
+      "artifactPath": "external/schematron/openpeppol/2026.5/xslt/PEPPOL-EN16931-UBL.xslt",
+      "items": [],
+      "durationMS": 0
+    }
+  ],
+  "durationMS": 1
+}

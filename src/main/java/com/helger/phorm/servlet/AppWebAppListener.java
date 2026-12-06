@@ -24,6 +24,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.bridge.SLF4JBridgeHandler;
 
+import com.helger.annotation.style.VisibleForTesting;
 import com.helger.base.CGlobal;
 import com.helger.base.exception.InitializationException;
 import com.helger.base.string.StringHelper;
@@ -36,6 +37,7 @@ import com.helger.phorm.AppSecurity;
 import com.helger.phorm.CApp;
 import com.helger.phorm.api.ApiGetAdminRepositories;
 import com.helger.phorm.api.ApiGetAllVESIDs;
+import com.helger.phorm.api.ApiGetOpenAPI;
 import com.helger.phorm.api.ApiGetVersion;
 import com.helger.phorm.api.ApiPostAdminReloadRepositories;
 import com.helger.phorm.api.ApiPostDetermineDocDetails;
@@ -233,8 +235,17 @@ public final class AppWebAppListener extends WebAppListener
     AppValidatorReadiness.startLoadingInBackground ();
   }
 
-  @Override
-  protected void initAPI (@NonNull final IAPIRegistry aAPIRegistry)
+  /**
+   * Register all APIs. Every API registered here must be described in the OpenAPI document (see
+   * {@link com.helger.phorm.api.PhormOpenAPI}).
+   *
+   * @param aAPIRegistry
+   *        The registry to register to. May not be <code>null</code>.
+   * @param bAdminAPI
+   *        <code>true</code> to also register the admin API.
+   */
+  @VisibleForTesting
+  static void registerAPIs (@NonNull final IAPIRegistry aAPIRegistry, final boolean bAdminAPI)
   {
     aAPIRegistry.registerAPI (new APIDescriptor (APIPath.post ("/validate/{vesid}"), ApiPostValidate.class));
     aAPIRegistry.registerAPI (new APIDescriptor (APIPath.post ("/dd_and_validate"),
@@ -243,15 +254,23 @@ public final class AppWebAppListener extends WebAppListener
     aAPIRegistry.registerAPI (new APIDescriptor (APIPath.get ("/get/vesids"), ApiGetAllVESIDs.class));
     aAPIRegistry.registerAPI (new APIDescriptor (APIPath.get ("/get/version"), ApiGetVersion.class));
     aAPIRegistry.registerAPI (new APIDescriptor (APIPath.post ("/determinedoctype"), ApiPostDetermineDocDetails.class));
+    aAPIRegistry.registerAPI (new APIDescriptor (APIPath.get ("/openapi.json"), ApiGetOpenAPI.class));
 
-    // The admin API is only available if an admin token is configured
-    if (StringHelper.isNotEmpty (AppConfig.getAdminToken ()))
+    if (bAdminAPI)
     {
       aAPIRegistry.registerAPI (new APIDescriptor (APIPath.get ("/admin/repositories"), ApiGetAdminRepositories.class));
       aAPIRegistry.registerAPI (new APIDescriptor (APIPath.post ("/admin/repositories/reload"),
                                                    ApiPostAdminReloadRepositories.class));
     }
-    else
+  }
+
+  @Override
+  protected void initAPI (@NonNull final IAPIRegistry aAPIRegistry)
+  {
+    // The admin API is only available if an admin token is configured
+    final boolean bAdminAPI = StringHelper.isNotEmpty (AppConfig.getAdminToken ());
+    registerAPIs (aAPIRegistry, bAdminAPI);
+    if (!bAdminAPI)
       LOGGER.info ("The admin API is disabled, because 'phorm.api.admin.token' is not set");
   }
 }

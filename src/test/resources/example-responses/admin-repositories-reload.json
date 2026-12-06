@@ -1,0 +1,26 @@
+{
+  "success": true,
+  "added": [],
+  "removed": [],
+  "configFile": "/opt/phorm/example-repository/repositories.xml",
+  "loadDateTime": "2026-12-06T20:44:33.083694Z",
+  "repositories": [
+    {
+      "id": "example-rules",
+      "vesCount": 2
+    }
+  ],
+  "vesids": [
+    {
+      "vesid": "com.example:order:1",
+      "repository": "example-rules"
+    },
+    {
+      "vesid": "com.example:order-rules:1",
+      "repository": "example-rules"
+    }
+  ],
+  "errors": [],
+  "invocationDateTime": "2026-12-06T20:44:33.083809Z",
+  "invocationDurationMillis": 0
+}

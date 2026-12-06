@@ -28,6 +28,9 @@ public final class CApp
 
   public static final String APP_NAME = "phorm - Business Document Validation Service";
 
+  /** The URL of the phorm project on GitHub */
+  public static final String PROJECT_URL = "https://github.com/phax/phorm";
+
   // User group IDs
   public static final String USERGROUPID_SUPERUSER = CSecurity.USERGROUP_ADMINISTRATORS_ID;
 

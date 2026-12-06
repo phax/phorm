@@ -1,0 +1,74 @@
+{
+  "country": "DE",
+  "invocationDateTime": "2026-12-06T20:44:32.961164Z",
+  "invocationDurationMillis": 46,
+  "documentDetails": {
+    "syntaxID": "cii",
+    "syntaxVersion": "D16B",
+    "doctype": "busdox-docid-qns::urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100::CrossIndustryInvoice##urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:en16931::D16B",
+    "process": "cenbii-procid-ubl::urn:fdc:peppol.eu:2017:poacc:billing:01:1.0",
+    "customizationID": "urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:en16931",
+    "bdid": "TEST-2026-001",
+    "senderName": "Musterlieferant GmbH",
+    "senderCountryCode": "DE",
+    "receiverName": "Musterkunde AG",
+    "receiverCountryCode": "DE"
+  },
+  "formatVersion": "2.0",
+  "validationDateTime": "2026-12-06T21:44:33.005633+01:00",
+  "validationSource": {
+    "sourceTypeID": "binary",
+    "partialSource": false
+  },
+  "validity": "invalid",
+  "success": false,
+  "interrupted": false,
+  "mostSevereErrorLevel": "ERROR",
+  "results": [
+    {
+      "success": "TRUE",
+      "validity": "valid",
+      "artifactType": "pdf-hybrid-carrier",
+      "artifactPathType": "classpath",
+      "artifactPath": "kaltblut/HybridValidator/BR-HYBRID",
+      "items": [
+        {
+          "errorLevel": "WARN",
+          "errorID": "BR-HYBRID-10",
+          "errorFieldName": "/Metadata",
+          "errorText": "XMP Version '2p0' is not '1.0'."
+        }
+      ],
+      "durationMS": 0
+    },
+    {
+      "success": "TRUE",
+      "validity": "valid",
+      "artifactType": "pdf-hybrid-carrier",
+      "artifactPathType": "classpath",
+      "artifactPath": "kaltblut/HybridValidator/PDF-A3",
+      "items": [],
+      "durationMS": 43
+    },
+    {
+      "success": "FALSE",
+      "validity": "invalid",
+      "artifactType": "hybrid-embedded-xml",
+      "artifactPathType": "classpath",
+      "artifactPath": "phorm/HybridValidator/EMBEDDED-XML",
+      "items": [
+        {
+          "errorLevel": "ERROR",
+          "errorID": "PHORM-HYBRID-01",
+          "errorText": "The specification identifier (BT-24) 'urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:en16931' of the embedded invoice XML is not allowed for the profile 'EN 16931' declared in the XMP metadata. Allowed values are: urn:cen.eu:en16931:2017"
+        },
+        {
+          "errorLevel": "ERROR",
+          "errorText": "Failed to determine the document type of the embedded invoice XML, so it could not be validated"
+        }
+      ],
+      "durationMS": 0
+    }
+  ],
+  "durationMS": 43
+}

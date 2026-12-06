@@ -217,7 +217,7 @@ The column "Since" names the first Phorm version providing the endpoint. Phorm i
 
 | Method | Path | Servlet / Handler | Since | Purpose |
 |---|---|---|---|---|
-| GET | `/` | `RootServlet` | v2.0.0 | HTML landing page. In test versions it lists the supported APIs and all registered VESIDs; otherwise it shows only the application name |
+| GET | `/` | `RootServlet` | v2.0.0 | HTML landing page with the application name and links to the OpenAPI description and the GitHub project. In test versions it also lists the supported APIs and all registered VESIDs |
 | GET | `/ping` | `PingPongServlet` | v2.0.0 | Health / keep-alive check, always replies with the plain text `pong` |
 | GET | `/ready` | `ReadyServlet` | v2.2.18 | Readiness check, replies with HTTP 200 if validation requests can be served and with HTTP 503 if not (yet) |
 | GET | `/status` | `StatusServlet` | v2.0.0 | Application status as a JSON structure (see below) |
@@ -227,12 +227,14 @@ The column "Since" names the first Phorm version providing the endpoint. Phorm i
 | POST | `/api/determinedoctype` | `ApiPostDetermineDocDetails` | v2.0.0 | Auto-detect the document format of a payload |
 | POST | `/api/dd_and_validate` | `ApiPostDetermineDocTypeAndValidate` | v2.0.0 | Detect the document type and validate in one call |
 | POST | `/api/hybrid_validate` | `ApiPostHybridValidate` | v2.1.0 | Validate a ZUGFeRD / Factur-X hybrid PDF invoice |
+| GET | `/api/openapi.json` | `ApiGetOpenAPI` | v3.1.1 | The OpenAPI 3.1 description of all endpoints |
 | GET | `/api/admin/repositories` | `ApiGetAdminRepositories` | v3.0.0 | Get the external repositories and the VES loaded from them (admin API, only if `phorm.api.admin.token` is set) |
 | POST | `/api/admin/repositories/reload` | `ApiPostAdminReloadRepositories` | v3.0.0 | Reload the external repositories without a restart (admin API, only if `phorm.api.admin.token` is set) |
 
 ## REST API
 
 The service offers the following REST APIs below `/api`.
+All endpoints, including the JSON data model of all responses, are described in the OpenAPI 3.1 document that `GET /api/openapi.json` delivers (since v3.1.1).
 
 * POST **`/api/validate/{vesid}`** (since v2.0.0)
   * Validate the provided payload in the body against the validation rules, identified by `{vesid}`
@@ -268,6 +270,12 @@ The service offers the following REST APIs below `/api`.
   "invocationDurationMillis":0
 }
 ```
+* GET **`/api/openapi.json`** (since v3.1.1)
+  * Get the [OpenAPI 3.1](https://spec.openapis.org/oas/v3.1.0) document describing all endpoints, their parameters and the JSON data model of all responses, e.g. to generate a client or to open it in an OpenAPI viewer
+  * The phive result format is described by the JSON Schema of the phive version in use, which is included unchanged as the component schemas `PhiveResult` and `PhiveResult_*`
+  * The admin APIs are only contained if they are enabled. The `servers` entry is the URL the document was requested with
+  * Requires no `X-Token`
+    * `curl -X GET http://localhost:8080/api/openapi.json`
 * POST **`/api/determinedoctype`** (since v2.0.0)
   * Try to detect the format and payload specifics of a document instance.
   * The document instance must be the POST payload.
@@ -347,7 +355,7 @@ The admin APIs are only available if `phorm.api.admin.token` is configured. They
 ## Servlets
 
 * GET **`/`** (`RootServlet`) (since v2.0.0)
-  * Returns an HTML page.
+  * Returns an HTML page with the application name and links to the OpenAPI description (`/api/openapi.json`) and to the GitHub project.
   * When the application runs as a "test version" (see `webapp.testversion`), the page additionally lists all supported APIs and all registered VESIDs.
   * The optional URL parameter `include-deprecated` also lists deprecated VESIDs. No parameter value is needed.
   * Test invocation:
@@ -605,6 +613,11 @@ As an alternative to using `private-application.properties` you may also conside
    see https://github.com/phax/ph-commons/wiki/ph-config for details.
 
 # News and noteworthy
+
+v3.1.1 - work in progress
+* Added the new API `GET /api/openapi.json` that delivers an OpenAPI 3.1 description of all endpoints and of the JSON data model of all responses.
+  The phive result format is included from the JSON Schema of phive-result, so that it always matches the phive version in use
+* The root page (`/`) links to the OpenAPI description and to the GitHub project
 
 v3.1.0 - 2026-12-06
 * Updated to phive 13.0.1, phive-rules 5.1.0, phive-rules-legacy 5.0.0 and ph-schematron 11.2.0

@@ -1,0 +1,62 @@
+{
+  "invocationDateTime": "2026-12-06T20:44:32.034548Z",
+  "invocationDurationMillis": 12,
+  "formatVersion": "2.0",
+  "validationDateTime": "2026-12-06T21:44:32.03462+01:00",
+  "validationSource": {
+    "sourceTypeID": "xml",
+    "partialSource": false
+  },
+  "ves": {
+    "vesid": "eu.peppol.bis3:invoice:2026.5",
+    "name": "OpenPeppol UBL Invoice (2026.5) (aka BIS Billing 3.0.22)",
+    "deprecated": false,
+    "status": {
+      "lastModification": "2026-12-06T21:44:01.923+01:00",
+      "type": "valid",
+      "validFrom": "2026-08-17T00:00:00Z"
+    }
+  },
+  "validity": "invalid",
+  "success": false,
+  "interrupted": false,
+  "mostSevereErrorLevel": "ERROR",
+  "results": [
+    {
+      "success": "TRUE",
+      "validity": "valid",
+      "artifactType": "xsd",
+      "artifactPathType": "classpath",
+      "artifactPath": "external/schemas/ubl21/maindoc/UBL-Invoice-2.1.xsd",
+      "items": [],
+      "durationMS": 1
+    },
+    {
+      "success": "FALSE",
+      "validity": "invalid",
+      "artifactType": "schematron-xslt2",
+      "artifactPathType": "classpath",
+      "artifactPath": "external/schematron/openpeppol/2026.5/xslt/CEN-EN16931-UBL.xslt",
+      "items": [
+        {
+          "errorLevel": "ERROR",
+          "errorID": "BR-CO-16",
+          "errorFieldName": "/:Invoice[1]/cac:LegalMonetaryTotal[1]",
+          "test": "(exists(cbc:PrepaidAmount) and not(exists(cbc:PayableRoundingAmount)) and (xs:decimal(cbc:PayableAmount) = (round((xs:decimal(cbc:TaxInclusiveAmount) - xs:decimal(cbc:PrepaidAmount)) * 10 * 10) div 100))) or (not(exists(cbc:PrepaidAmount)) and not(exists(cbc:PayableRoundingAmount)) and xs:decimal(cbc:PayableAmount) = xs:decimal(cbc:TaxInclusiveAmount)) or (exists(cbc:PrepaidAmount) and exists(cbc:PayableRoundingAmount) and ((round((xs:decimal(cbc:PayableAmount) - xs:decimal(cbc:PayableRoundingAmount)) * 10 * 10) div 100) = (round((xs:decimal(cbc:TaxInclusiveAmount) - xs:decimal(cbc:PrepaidAmount)) * 10 * 10) div 100))) or (not(exists(cbc:PrepaidAmount)) and exists(cbc:PayableRoundingAmount) and ((round((xs:decimal(cbc:PayableAmount) - xs:decimal(cbc:PayableRoundingAmount)) * 10 * 10) div 100) = xs:decimal(cbc:TaxInclusiveAmount)))",
+          "errorText": "[BR-CO-16]-Amount due for payment (BT-115) = Invoice total amount with VAT (BT-112) -Paid amount (BT-113) +Rounding amount (BT-114)."
+        }
+      ],
+      "durationMS": 7
+    },
+    {
+      "success": "TRUE",
+      "validity": "valid",
+      "artifactType": "schematron-xslt2",
+      "artifactPathType": "classpath",
+      "artifactPath": "external/schematron/openpeppol/2026.5/xslt/PEPPOL-EN16931-UBL.xslt",
+      "items": [],
+      "durationMS": 3
+    }
+  ],
+  "durationMS": 12
+}

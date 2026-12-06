@@ -1,0 +1,19 @@
+{
+  "syntaxID": "ubl2-invoice",
+  "syntaxVersion": "2.1",
+  "sender": "iso6523-actorid-upis::0088:9482348239847239874",
+  "receiver": "iso6523-actorid-upis::0002:FR23342",
+  "doctype": "busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0::2.1",
+  "process": "cenbii-procid-ubl::urn:fdc:peppol.eu:2017:poacc:billing:01:1.0",
+  "customizationID": "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0",
+  "bdid": "Snippet1",
+  "senderName": "SupplierOfficialName Ltd",
+  "senderCountryCode": "GB",
+  "receiverName": "Buyer Official Name",
+  "receiverCountryCode": "SE",
+  "vesid": "eu.peppol.bis3:invoice:latest-active",
+  "profileName": "Peppol BIS Billing UBL Invoice V3",
+  "flags": [
+    "IsEN16931-2017CIUS"
+  ]
+}

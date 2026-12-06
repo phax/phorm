@@ -1,0 +1,10 @@
+{
+  "build.timestamp": "2026-12-06T20:43:57Z",
+  "startup.datetime": "2026-12-06T20:44:01.748258Z",
+  "status.datetime": "2026-12-06T20:44:33.09961Z",
+  "version.pp": "3.1.1-SNAPSHOT",
+  "version.java": "21.0.13.1",
+  "version.dd": "0.9.4",
+  "global.debug": false,
+  "global.production": false
+}

@@ -1,0 +1,78 @@
+{
+  "invocationDateTime": "2026-12-06T20:44:32.129463Z",
+  "invocationDurationMillis": 821,
+  "documentDetails": {
+    "syntaxID": "cii",
+    "syntaxVersion": "D16B",
+    "doctype": "busdox-docid-qns::urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100::CrossIndustryInvoice##urn:cen.eu:en16931:2017::D16B",
+    "customizationID": "urn:cen.eu:en16931:2017",
+    "bdid": "12115118",
+    "senderName": "De Koksmaat",
+    "senderCountryCode": "NL",
+    "receiverName": "ODIN 59",
+    "receiverCountryCode": "NL",
+    "vesid": "eu.cen.en16931:cii:latest",
+    "profileName": "EN 16931 CII",
+    "flags": [
+      "IsEN16931-2017CIUS"
+    ]
+  },
+  "formatVersion": "2.0",
+  "validationDateTime": "2026-12-06T21:44:32.534668+01:00",
+  "validationSource": {
+    "sourceTypeID": "binary",
+    "partialSource": false
+  },
+  "ves": {
+    "vesid": "eu.cen.en16931:cii:1.3.17",
+    "name": "EN 16931 CII 1.3.17",
+    "deprecated": false,
+    "status": {
+      "lastModification": "2026-12-06T21:44:01.903+01:00",
+      "type": "valid"
+    }
+  },
+  "validity": "valid",
+  "success": true,
+  "interrupted": false,
+  "mostSevereErrorLevel": "SUCCESS",
+  "results": [
+    {
+      "success": "TRUE",
+      "validity": "valid",
+      "artifactType": "pdf-hybrid-carrier",
+      "artifactPathType": "classpath",
+      "artifactPath": "kaltblut/HybridValidator/BR-HYBRID",
+      "items": [],
+      "durationMS": 56
+    },
+    {
+      "success": "TRUE",
+      "validity": "valid",
+      "artifactType": "pdf-hybrid-carrier",
+      "artifactPathType": "classpath",
+      "artifactPath": "kaltblut/HybridValidator/PDF-A3",
+      "items": [],
+      "durationMS": 346
+    },
+    {
+      "success": "TRUE",
+      "validity": "valid",
+      "artifactType": "xsd",
+      "artifactPathType": "classpath",
+      "artifactPath": "external/schemas/d16b/data/standard/CrossIndustryInvoice_100pD16B.xsd",
+      "items": [],
+      "durationMS": 8
+    },
+    {
+      "success": "TRUE",
+      "validity": "valid",
+      "artifactType": "schematron-xslt2",
+      "artifactPathType": "classpath",
+      "artifactPath": "/external/schematron/1.3.17/cii/EN16931-CII-validation.xslt",
+      "items": [],
+      "durationMS": 401
+    }
+  ],
+  "durationMS": 812
+}

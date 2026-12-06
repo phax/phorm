@@ -1,0 +1,73 @@
+{
+  "documentDetails": {
+    "syntaxID": "ubl2-creditnote",
+    "syntaxVersion": "2.1",
+    "sender": "iso6523-actorid-upis::0088:9482348239847239874",
+    "receiver": "iso6523-actorid-upis::0002:FR23342",
+    "doctype": "busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2::CreditNote##urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0::2.1",
+    "process": "cenbii-procid-ubl::urn:fdc:peppol.eu:2017:poacc:billing:01:1.0",
+    "customizationID": "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0",
+    "bdid": "Snippet1",
+    "senderName": "SupplierOfficialName Ltd",
+    "senderCountryCode": "GB",
+    "receiverName": "Buyer Official Name",
+    "receiverCountryCode": "SE",
+    "vesid": "eu.peppol.bis3:creditnote:latest-active",
+    "profileName": "Peppol BIS Billing UBL Credit Note V3",
+    "flags": [
+      "IsEN16931-2017CIUS"
+    ]
+  },
+  "invocationDateTime": "2026-12-06T20:44:32.069042Z",
+  "invocationDurationMillis": 42,
+  "formatVersion": "2.0",
+  "validationDateTime": "2026-12-06T21:44:32.069126+01:00",
+  "validationSource": {
+    "sourceTypeID": "xml",
+    "partialSource": true
+  },
+  "ves": {
+    "vesid": "eu.peppol.bis3:creditnote:2026.5",
+    "name": "OpenPeppol UBL Credit Note (2026.5) (aka BIS Billing 3.0.22)",
+    "deprecated": false,
+    "status": {
+      "lastModification": "2026-12-06T21:44:01.923+01:00",
+      "type": "valid",
+      "validFrom": "2026-08-17T00:00:00Z"
+    }
+  },
+  "validity": "valid",
+  "success": true,
+  "interrupted": false,
+  "mostSevereErrorLevel": "SUCCESS",
+  "results": [
+    {
+      "success": "TRUE",
+      "validity": "valid",
+      "artifactType": "xsd",
+      "artifactPathType": "classpath",
+      "artifactPath": "external/schemas/ubl21/maindoc/UBL-CreditNote-2.1.xsd",
+      "items": [],
+      "durationMS": 33
+    },
+    {
+      "success": "TRUE",
+      "validity": "valid",
+      "artifactType": "schematron-xslt2",
+      "artifactPathType": "classpath",
+      "artifactPath": "external/schematron/openpeppol/2026.5/xslt/CEN-EN16931-UBL.xslt",
+      "items": [],
+      "durationMS": 5
+    },
+    {
+      "success": "TRUE",
+      "validity": "valid",
+      "artifactType": "schematron-xslt2",
+      "artifactPathType": "classpath",
+      "artifactPath": "external/schematron/openpeppol/2026.5/xslt/PEPPOL-EN16931-UBL.xslt",
+      "items": [],
+      "durationMS": 3
+    }
+  ],
+  "durationMS": 41
+}

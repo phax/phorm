@@ -1,0 +1,53 @@
+{
+  "count": 8,
+  "vesids": [
+    {
+      "vesid": "at.ebinterface:invoice:4.3",
+      "deprecated": false,
+      "name": "ebInterface 4.3"
+    },
+    {
+      "vesid": "at.ebinterface:invoice:5",
+      "deprecated": false,
+      "name": "ebInterface 5.0"
+    },
+    {
+      "vesid": "at.ebinterface:invoice:6",
+      "deprecated": false,
+      "name": "ebInterface 6.0"
+    },
+    {
+      "vesid": "at.ebinterface:invoice:6.1",
+      "deprecated": false,
+      "name": "ebInterface 6.1",
+      "latest": true
+    },
+    {
+      "vesid": "com.example:order-rules:1",
+      "deprecated": false,
+      "name": "Example Order - XML Schema and business rules",
+      "latest": true,
+      "repository": "example-rules"
+    },
+    {
+      "vesid": "com.example:order:1",
+      "deprecated": false,
+      "name": "Example Order - XML Schema only",
+      "latest": true,
+      "repository": "example-rules"
+    },
+    {
+      "vesid": "eu.peppol.bis3:invoice:2026.11",
+      "deprecated": false,
+      "name": "OpenPeppol UBL Invoice (2026.11) (aka BIS Billing 3.1.0)",
+      "latest": true
+    },
+    {
+      "vesid": "eu.peppol.bis3:invoice:2026.5",
+      "deprecated": false,
+      "name": "OpenPeppol UBL Invoice (2026.5) (aka BIS Billing 3.0.22)"
+    }
+  ],
+  "invocationDateTime": "2026-12-06T20:44:33.022272Z",
+  "invocationDurationMillis": 35
+}

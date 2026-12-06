@@ -1,0 +1,54 @@
+{
+  "invocationDateTime": "2026-12-06T20:44:31.661113Z",
+  "invocationDurationMillis": 356,
+  "formatVersion": "2.0",
+  "validationDateTime": "2026-12-06T21:44:31.662302+01:00",
+  "validationSource": {
+    "sourceTypeID": "xml",
+    "partialSource": false
+  },
+  "ves": {
+    "vesid": "eu.peppol.bis3:invoice:2026.5",
+    "name": "OpenPeppol UBL Invoice (2026.5) (aka BIS Billing 3.0.22)",
+    "deprecated": false,
+    "status": {
+      "lastModification": "2026-12-06T21:44:01.923+01:00",
+      "type": "valid",
+      "validFrom": "2026-08-17T00:00:00Z"
+    }
+  },
+  "validity": "valid",
+  "success": true,
+  "interrupted": false,
+  "mostSevereErrorLevel": "SUCCESS",
+  "results": [
+    {
+      "success": "TRUE",
+      "validity": "valid",
+      "artifactType": "xsd",
+      "artifactPathType": "classpath",
+      "artifactPath": "external/schemas/ubl21/maindoc/UBL-Invoice-2.1.xsd",
+      "items": [],
+      "durationMS": 72
+    },
+    {
+      "success": "TRUE",
+      "validity": "valid",
+      "artifactType": "schematron-xslt2",
+      "artifactPathType": "classpath",
+      "artifactPath": "external/schematron/openpeppol/2026.5/xslt/CEN-EN16931-UBL.xslt",
+      "items": [],
+      "durationMS": 240
+    },
+    {
+      "success": "TRUE",
+      "validity": "valid",
+      "artifactType": "schematron-xslt2",
+      "artifactPathType": "classpath",
+      "artifactPath": "external/schematron/openpeppol/2026.5/xslt/PEPPOL-EN16931-UBL.xslt",
+      "items": [],
+      "durationMS": 40
+    }
+  ],
+  "durationMS": 354
+}

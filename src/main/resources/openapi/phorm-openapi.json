@@ -1,0 +1,619 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "phorm",
+    "summary": "Standalone validation service for XML business documents and hybrid PDF invoices",
+    "description": "phorm validates XML documents (e.g. Peppol, XRechnung, ZUGFeRD, Factur-X, FatturaPA) with the phive validation engine and the phive-rules.\n\nThe JSON validation results are the phive result format 2.0 (the schemas `PhiveResult` and `PhiveResult_*`, taken unchanged from phive-result), extended with the fields of the previous format that existing clients need (`PhormResultLayer`, `PhormResultItem`).\n\nThe XML responses (`Accept: application/xml`) of the validation APIs are described by the XML Schema `schemas/phorm-validation-result.xsd` of the phorm repository.\n\nThis document is served by phorm itself at `/api/openapi.json`. The admin APIs are only contained if they are enabled.",
+    "license": {
+      "name": "Apache 2.0",
+      "identifier": "Apache-2.0"
+    }
+  },
+  "externalDocs": {
+    "description": "phorm on GitHub",
+    "url": "https://github.com/phax/phorm"
+  },
+  "tags": [
+    { "name": "Validation", "description": "Validate documents" },
+    { "name": "Information", "description": "Information about the available rules and the version" },
+    { "name": "Admin", "description": "Administration of the external repositories. Only available if `phorm.api.admin.token` is configured - otherwise these paths reply with HTTP 404" },
+    { "name": "Operations", "description": "Health, readiness and status checks" }
+  ],
+  "paths": {
+    "/api/validate/{vesid}": {
+      "post": {
+        "tags": [ "Validation" ],
+        "operationId": "validate",
+        "summary": "Validate an XML document against a specific VESID",
+        "description": "Validates the XML document in the request body against the validation executor set (VES) named in the path.\n\nThe response format is chosen with the `Accept` header: `application/xml`, `text/html` or `application/pdf`; anything else results in JSON.",
+        "security": [ { "XToken": [] } ],
+        "parameters": [ { "$ref": "#/components/parameters/VESID" } ],
+        "requestBody": { "$ref": "#/components/requestBodies/XMLDocument" },
+        "responses": {
+          "200": {
+            "description": "The validation was performed. The document is valid - or it is invalid and `phorm.api.response.onfailure.http400` is `false`",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ValidateResponse" } },
+              "application/xml": { "schema": { "$ref": "#/components/schemas/ValidationResultXML" } },
+              "text/html": { "schema": { "$ref": "#/components/schemas/ValidationResultHTML" } },
+              "application/pdf": { "schema": { "$ref": "#/components/schemas/ValidationResultPDF" } }
+            }
+          },
+          "400": {
+            "description": "The request body is not XML, or the VESID cannot be parsed or is unknown (plain text). Or the validation was performed, the document is invalid and `phorm.api.response.onfailure.http400` is `true` (default) - then the body is the same as for HTTP 200",
+            "content": {
+              "text/plain": { "schema": { "$ref": "#/components/schemas/ErrorText" } },
+              "application/json": { "schema": { "$ref": "#/components/schemas/ValidateResponse" } },
+              "application/xml": { "schema": { "$ref": "#/components/schemas/ValidationResultXML" } },
+              "text/html": { "schema": { "$ref": "#/components/schemas/ValidationResultHTML" } },
+              "application/pdf": { "schema": { "$ref": "#/components/schemas/ValidationResultPDF" } }
+            }
+          },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/dd_and_validate": {
+      "post": {
+        "tags": [ "Validation" ],
+        "operationId": "determineDocTypeAndValidate",
+        "summary": "Determine the document type of an XML document and validate it",
+        "description": "Determines the document type of the XML document in the request body and validates it against the matching VES.\n\nAn SBDH-wrapped document is unwrapped; the SBDH is validated against the Peppol rules and reported as the first validation layer (artefact type `peppol-sbdh`).\n\nThe response format is chosen with the `Accept` header: `application/xml`, `text/html` or `application/pdf`; anything else results in JSON.",
+        "security": [ { "XToken": [] } ],
+        "requestBody": { "$ref": "#/components/requestBodies/XMLDocument" },
+        "responses": {
+          "200": {
+            "description": "The validation was performed. The document is valid - or it is invalid and `phorm.api.response.onfailure.http400` is `false`",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/DDAndValidateResponse" } },
+              "application/xml": { "schema": { "$ref": "#/components/schemas/ValidationResultXML" } },
+              "text/html": { "schema": { "$ref": "#/components/schemas/ValidationResultHTML" } },
+              "application/pdf": { "schema": { "$ref": "#/components/schemas/ValidationResultPDF" } }
+            }
+          },
+          "400": {
+            "description": "The request body is not XML, the document type cannot be determined, or the determined VESID cannot be parsed or is unknown (plain text). Or the validation was performed, the document is invalid and `phorm.api.response.onfailure.http400` is `true` (default) - then the body is the same as for HTTP 200",
+            "content": {
+              "text/plain": { "schema": { "$ref": "#/components/schemas/ErrorText" } },
+              "application/json": { "schema": { "$ref": "#/components/schemas/DDAndValidateResponse" } },
+              "application/xml": { "schema": { "$ref": "#/components/schemas/ValidationResultXML" } },
+              "text/html": { "schema": { "$ref": "#/components/schemas/ValidationResultHTML" } },
+              "application/pdf": { "schema": { "$ref": "#/components/schemas/ValidationResultPDF" } }
+            }
+          },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/hybrid_validate": {
+      "post": {
+        "tags": [ "Validation" ],
+        "operationId": "hybridValidate",
+        "summary": "Validate a ZUGFeRD / Factur-X hybrid PDF invoice",
+        "description": "Validates the PDF carrier of the hybrid invoice in the request body, then determines the document type of the embedded XML and validates it. Any problem with the embedded XML is reported in a layer with the artefact type `hybrid-embedded-xml`.\n\nThe response format is chosen with the `Accept` header: `application/xml`, `text/html` or `application/pdf`; anything else results in JSON.",
+        "security": [ { "XToken": [] } ],
+        "parameters": [
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "description": "The country whose hybrid rules apply (case insensitive). Without it, or with an unknown value, the country is determined from the embedded XML",
+            "schema": { "$ref": "#/components/schemas/HybridCountry" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "The hybrid PDF invoice",
+          "content": {
+            "application/pdf": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The validation was performed. The document is valid - or it is invalid and `phorm.api.response.onfailure.http400` is `false`",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/HybridValidateResponse" } },
+              "application/xml": { "schema": { "$ref": "#/components/schemas/ValidationResultXML" } },
+              "text/html": { "schema": { "$ref": "#/components/schemas/ValidationResultHTML" } },
+              "application/pdf": { "schema": { "$ref": "#/components/schemas/ValidationResultPDF" } }
+            }
+          },
+          "400": {
+            "description": "The request body is empty or not a PDF document (plain text). Or the validation was performed, the document is invalid and `phorm.api.response.onfailure.http400` is `true` (default) - then the body is the same as for HTTP 200",
+            "content": {
+              "text/plain": { "schema": { "$ref": "#/components/schemas/ErrorText" } },
+              "application/json": { "schema": { "$ref": "#/components/schemas/HybridValidateResponse" } },
+              "application/xml": { "schema": { "$ref": "#/components/schemas/ValidationResultXML" } },
+              "text/html": { "schema": { "$ref": "#/components/schemas/ValidationResultHTML" } },
+              "application/pdf": { "schema": { "$ref": "#/components/schemas/ValidationResultPDF" } }
+            }
+          },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/determinedoctype": {
+      "post": {
+        "tags": [ "Validation" ],
+        "operationId": "determineDocType",
+        "summary": "Determine the document type of an XML document",
+        "description": "Determines the document type and the main business details of the XML document in the request body, without validating it.\n\nThe response is XML with `Accept: application/xml`, JSON otherwise.",
+        "security": [ { "XToken": [] } ],
+        "requestBody": { "$ref": "#/components/requestBodies/XMLDocument" },
+        "responses": {
+          "200": {
+            "description": "The document type was determined",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/DocumentDetails" } },
+              "application/xml": {
+                "schema": {
+                  "type": "string",
+                  "description": "The document details as XML with the root element `documentDetails` in no namespace"
+                }
+              }
+            }
+          },
+          "204": { "description": "The document type cannot be determined" },
+          "400": {
+            "description": "The request body is not XML",
+            "content": {
+              "text/plain": { "schema": { "$ref": "#/components/schemas/ErrorText" } }
+            }
+          },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/get/vesids": {
+      "get": {
+        "tags": [ "Information" ],
+        "operationId": "getAllVESIDs",
+        "summary": "List all registered VESIDs",
+        "parameters": [
+          {
+            "name": "include-deprecated",
+            "in": "query",
+            "required": false,
+            "description": "If present (with any or no value), deprecated VES are contained as well",
+            "allowEmptyValue": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "All registered VESIDs, sorted",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/VESIDListResponse" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/get/version": {
+      "get": {
+        "tags": [ "Information" ],
+        "operationId": "getVersion",
+        "summary": "Get the major and minor version of phorm",
+        "description": "The micro version is deliberately not disclosed.\n\nThe response is plain text with `Accept: text/plain`, JSON otherwise.",
+        "responses": {
+          "200": {
+            "description": "The version",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/VersionResponse" } },
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9]+\\.[0-9]+$",
+                  "examples": [ "3.1" ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/openapi.json": {
+      "get": {
+        "tags": [ "Information" ],
+        "operationId": "getOpenAPI",
+        "summary": "Get this OpenAPI document",
+        "responses": {
+          "200": {
+            "description": "The OpenAPI 3.1 document of this phorm instance",
+            "content": {
+              "application/json": { "schema": { "type": "object" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/repositories": {
+      "get": {
+        "tags": [ "Admin" ],
+        "operationId": "getAdminRepositories",
+        "summary": "Get the external repositories and the VES loaded from them",
+        "security": [ { "AdminToken": [] } ],
+        "responses": {
+          "200": {
+            "description": "The status of the external repositories",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/AdminRepositoriesResponse" } }
+            }
+          },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/admin/repositories/reload": {
+      "post": {
+        "tags": [ "Admin" ],
+        "operationId": "reloadAdminRepositories",
+        "summary": "Reload the external repositories",
+        "description": "Reloads all external repositories from the file configured in `phorm.repositories.file`. On any error nothing is changed - the previously loaded VES stay active, but `/ready` replies with HTTP 503 until a reload succeeds.",
+        "security": [ { "AdminToken": [] } ],
+        "responses": {
+          "200": {
+            "description": "The external repositories were reloaded",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/AdminReloadRepositoriesResponse" } }
+            }
+          },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "500": {
+            "description": "The external repositories could not be reloaded. All problems are contained in `errors`",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/AdminReloadRepositoriesResponse" } }
+            }
+          }
+        }
+      }
+    },
+    "/ready": {
+      "get": {
+        "tags": [ "Operations" ],
+        "operationId": "getReadiness",
+        "summary": "Readiness check",
+        "description": "Ready means that all VES, including those of the external repositories, are loaded.",
+        "responses": {
+          "200": {
+            "description": "phorm is ready",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ReadyResponse" } }
+            }
+          },
+          "503": {
+            "description": "phorm is not (yet) ready",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ReadyResponse" } }
+            }
+          }
+        }
+      }
+    },
+    "/ping": {
+      "get": {
+        "tags": [ "Operations" ],
+        "operationId": "ping",
+        "summary": "Liveness check",
+        "responses": {
+          "200": {
+            "description": "Always the text `pong`",
+            "content": {
+              "text/plain": {
+                "schema": { "type": "string", "const": "pong" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/status": {
+      "get": {
+        "tags": [ "Operations" ],
+        "operationId": "getStatus",
+        "summary": "Application status",
+        "responses": {
+          "200": {
+            "description": "The status - only if `phorm.statusapi.enabled` is `true`, otherwise just `{\"status.enabled\":false}`",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/StatusResponse" } }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "XToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Token",
+        "description": "The value configured in `phorm.api.requiredtoken`"
+      },
+      "AdminToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Token",
+        "description": "The value configured in `phorm.api.admin.token`"
+      }
+    },
+    "parameters": {
+      "VESID": {
+        "name": "vesid",
+        "in": "path",
+        "required": true,
+        "description": "The VESID in the form `groupID:artifactID:version` with an optional `:classifier`. Instead of a concrete version, the pseudo versions `latest`, `latest-release`, `latest-active` and `oldest` may be used",
+        "schema": { "type": "string" },
+        "examples": {
+          "concrete": { "value": "eu.peppol.bis3:invoice:2026.5" },
+          "latestActive": { "value": "eu.peppol.bis3:invoice:latest-active" }
+        }
+      }
+    },
+    "requestBodies": {
+      "XMLDocument": {
+        "required": true,
+        "description": "The XML document. It must not be sent as form data (`application/x-www-form-urlencoded`)",
+        "content": {
+          "application/xml": {}
+        }
+      }
+    },
+    "responses": {
+      "Forbidden": {
+        "description": "The `X-Token` header is missing or has the wrong value. The body is the error page of the servlet container"
+      }
+    },
+    "schemas": {
+      "ErrorText": { "type": "string", "description": "A human readable error message" },
+      "ValidationResultXML": {
+        "type": "string",
+        "description": "The validation result as XML with the root element `validationResults` in no namespace, described by `schemas/phorm-validation-result.xsd`"
+      },
+      "ValidationResultHTML": { "type": "string", "description": "The validation result as HTML page" },
+      "ValidationResultPDF": { "type": "string", "contentMediaType": "application/pdf", "description": "The validation result as PDF report" },
+      "InvocationInfo": {
+        "type": "object",
+        "description": "The fields every API response with a JSON object contains. If an unexpected exception occurs, `success` is `false`, `exception` is set and the fields of the specific response may be missing",
+        "properties": {
+          "invocationDateTime": { "type": "string", "format": "date-time", "description": "When the request was received (UTC)" },
+          "invocationDurationMillis": { "type": "integer", "minimum": 0, "description": "The duration of the processing in milliseconds" },
+          "success": { "type": "boolean" },
+          "exception": { "$ref": "#/components/schemas/PhiveResult_exception" }
+        },
+        "required": [ "invocationDateTime", "invocationDurationMillis" ]
+      },
+      "PhormResultItem": {
+        "description": "A single error, warning or information of a validation layer: the phive result format 2.0 plus the error location in the previous format",
+        "allOf": [
+          { "$ref": "#/components/schemas/PhiveResult_item" },
+          {
+            "type": "object",
+            "properties": {
+              "errorLocationObj": {
+                "$ref": "#/components/schemas/PhiveResult_location",
+                "description": "Same as `errorLocation`, for clients of the previous format"
+              }
+            }
+          }
+        ]
+      },
+      "PhormResultLayer": {
+        "description": "The result of a single validation layer: the phive result format 2.0 plus the tri-state success of the previous format",
+        "allOf": [
+          { "$ref": "#/components/schemas/PhiveResult_result" },
+          {
+            "type": "object",
+            "properties": {
+              "success": {
+                "type": "string",
+                "enum": [ "TRUE", "FALSE", "UNDEFINED" ],
+                "description": "The success of the layer in the previous format: `TRUE` if valid, `FALSE` if invalid, `UNDEFINED` otherwise. Use `validity` instead"
+              },
+              "items": {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/PhormResultItem" }
+              }
+            },
+            "required": [ "success" ]
+          }
+        ]
+      },
+      "PhormValidationResult": {
+        "description": "The phive result format 2.0, with the validation layers extended for clients of the previous format",
+        "allOf": [
+          { "$ref": "#/components/schemas/PhiveResult" },
+          {
+            "type": "object",
+            "properties": {
+              "results": {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/PhormResultLayer" }
+              }
+            }
+          }
+        ]
+      },
+      "DocumentDetails": {
+        "type": "object",
+        "description": "The details determined from a document. All fields are optional and only present if they could be determined",
+        "properties": {
+          "syntaxID": { "type": "string", "description": "The internal ID of the syntax, e.g. `ubl2-invoice` or `cii`" },
+          "syntaxVersion": { "type": "string", "description": "The version of the syntax, e.g. `2.1`" },
+          "sender": { "type": "string", "description": "The URI encoded sender participant identifier" },
+          "receiver": { "type": "string", "description": "The URI encoded receiver participant identifier" },
+          "doctype": { "type": "string", "description": "The URI encoded Peppol document type identifier" },
+          "process": { "type": "string", "description": "The URI encoded Peppol process identifier" },
+          "customizationID": { "type": "string" },
+          "bdid": { "type": "string", "description": "The business document ID, e.g. the invoice number" },
+          "senderName": { "type": "string" },
+          "senderCountryCode": { "type": "string" },
+          "receiverName": { "type": "string" },
+          "receiverCountryCode": { "type": "string" },
+          "vesid": { "type": "string", "description": "The VESID to validate the document with" },
+          "profileName": { "type": "string" },
+          "flags": { "type": "array", "items": { "type": "string" } },
+          "wrappers": { "type": "array", "items": { "type": "string" }, "description": "The wrapping types the document was unwrapped from, e.g. an SBDH" }
+        }
+      },
+      "HybridCountry": {
+        "type": "string",
+        "enum": [ "DE", "FR", "OTHER" ]
+      },
+      "ValidateResponse": {
+        "description": "The response of `/api/validate/{vesid}`",
+        "allOf": [
+          { "$ref": "#/components/schemas/InvocationInfo" },
+          { "$ref": "#/components/schemas/PhormValidationResult" }
+        ]
+      },
+      "DDAndValidateResponse": {
+        "description": "The response of `/api/dd_and_validate`",
+        "allOf": [
+          { "$ref": "#/components/schemas/InvocationInfo" },
+          { "$ref": "#/components/schemas/PhormValidationResult" },
+          {
+            "type": "object",
+            "properties": {
+              "documentDetails": { "$ref": "#/components/schemas/DocumentDetails" }
+            },
+            "required": [ "documentDetails" ]
+          }
+        ]
+      },
+      "HybridValidateResponse": {
+        "description": "The response of `/api/hybrid_validate`. The validation result fields are only missing if an unexpected exception occurred",
+        "allOf": [
+          { "$ref": "#/components/schemas/InvocationInfo" },
+          {
+            "type": "object",
+            "properties": {
+              "country": {
+                "$ref": "#/components/schemas/HybridCountry",
+                "description": "The country of the `country` parameter. Only present if the parameter was provided with a known value"
+              },
+              "documentDetails": {
+                "$ref": "#/components/schemas/DocumentDetails",
+                "description": "The details of the embedded XML. Only present if the embedded XML could be read"
+              }
+            }
+          },
+          {
+            "anyOf": [
+              { "$ref": "#/components/schemas/PhormValidationResult" },
+              { "type": "object", "required": [ "exception" ] }
+            ]
+          }
+        ]
+      },
+      "VersionResponse": {
+        "allOf": [
+          { "$ref": "#/components/schemas/InvocationInfo" },
+          {
+            "type": "object",
+            "properties": {
+              "major": { "type": "integer", "minimum": 0 },
+              "minor": { "type": "integer", "minimum": 0 }
+            },
+            "required": [ "major", "minor" ]
+          }
+        ]
+      },
+      "VESIDListEntry": {
+        "type": "object",
+        "properties": {
+          "vesid": { "type": "string" },
+          "deprecated": { "type": "boolean" },
+          "name": { "type": "string" },
+          "latest": { "type": "boolean", "const": true, "description": "Only present for the latest version of a VES" },
+          "repository": { "type": "string", "description": "The ID of the external repository. Only present for VES loaded from an external repository" }
+        },
+        "required": [ "vesid", "deprecated", "name" ]
+      },
+      "VESIDListResponse": {
+        "allOf": [
+          { "$ref": "#/components/schemas/InvocationInfo" },
+          {
+            "type": "object",
+            "properties": {
+              "count": { "type": "integer", "minimum": 0 },
+              "vesids": { "type": "array", "items": { "$ref": "#/components/schemas/VESIDListEntry" } }
+            },
+            "required": [ "count", "vesids" ]
+          }
+        ]
+      },
+      "ExternalRepository": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "vesCount": { "type": "integer", "minimum": 0, "description": "The number of VES loaded from this repository" }
+        },
+        "required": [ "id", "vesCount" ]
+      },
+      "ExternalVESID": {
+        "type": "object",
+        "properties": {
+          "vesid": { "type": "string" },
+          "repository": { "type": "string", "description": "The ID of the external repository" }
+        },
+        "required": [ "vesid", "repository" ]
+      },
+      "AdminRepositoryStatus": {
+        "type": "object",
+        "description": "The status of the external repositories",
+        "properties": {
+          "configFile": { "type": "string", "description": "The absolute path of the repository configuration file. Only present if one is configured" },
+          "loadDateTime": { "type": "string", "format": "date-time", "description": "When the external repositories were loaded successfully the last time. Only present if they were loaded" },
+          "repositories": { "type": "array", "items": { "$ref": "#/components/schemas/ExternalRepository" } },
+          "vesids": { "type": "array", "items": { "$ref": "#/components/schemas/ExternalVESID" } }
+        }
+      },
+      "AdminRepositoriesResponse": {
+        "allOf": [
+          { "$ref": "#/components/schemas/InvocationInfo" },
+          { "$ref": "#/components/schemas/AdminRepositoryStatus" },
+          { "type": "object", "required": [ "repositories", "vesids" ] }
+        ]
+      },
+      "AdminReloadRepositoriesResponse": {
+        "description": "On success, the response additionally contains the status of the external repositories after the reload",
+        "allOf": [
+          { "$ref": "#/components/schemas/InvocationInfo" },
+          { "$ref": "#/components/schemas/AdminRepositoryStatus" },
+          {
+            "type": "object",
+            "properties": {
+              "added": { "type": "array", "items": { "type": "string" }, "description": "The VESIDs that were added. Only present on success" },
+              "removed": { "type": "array", "items": { "type": "string" }, "description": "The VESIDs that were removed. Only present on success" },
+              "errors": { "type": "array", "items": { "$ref": "#/components/schemas/PhiveResult_item" }, "description": "All errors and warnings of the reload" }
+            },
+            "required": [ "success", "errors" ]
+          }
+        ]
+      },
+      "ReadyResponse": {
+        "type": "object",
+        "properties": {
+          "ready": { "type": "boolean" }
+        },
+        "required": [ "ready" ]
+      },
+      "StatusResponse": {
+        "type": "object",
+        "properties": {
+          "build.timestamp": { "type": "string" },
+          "startup.datetime": { "type": "string", "format": "date-time" },
+          "status.datetime": { "type": "string", "format": "date-time" },
+          "version.pp": { "type": "string", "description": "The full version of phorm" },
+          "version.java": { "type": "string" },
+          "version.dd": { "type": "string", "description": "The version of the ddd library" },
+          "global.debug": { "type": "boolean" },
+          "global.production": { "type": "boolean" },
+          "status.enabled": { "type": "boolean", "const": false, "description": "Only present if the status API is disabled - then it is the only field" }
+        }
+      }
+    }
+  }
+}
