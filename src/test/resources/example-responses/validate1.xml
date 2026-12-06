@@ -18,50 +18,51 @@
 
 -->
 <validationResults>
-  <invocationDateTime>2026-12-06T09:33:27.25034Z</invocationDateTime>
-  <invocationDurationMillis>380</invocationDurationMillis>
-  <validationResult xmlns="urn:com:helger:phive:result:v2.0">
-    <formatVersion>2.0</formatVersion>
-    <validationDateTime>2026-12-06T10:33:27.251845+01:00</validationDateTime>
-    <validationSource>
-      <sourceTypeID>xml</sourceTypeID>
-      <partialSource>false</partialSource>
-    </validationSource>
-    <ves>
-      <vesid>eu.peppol.bis3:invoice:2026.5</vesid>
-      <name>OpenPeppol UBL Invoice (2026.5) (aka BIS Billing 3.0.22)</name>
-      <deprecated>false</deprecated>
-      <status>
-        <lastModification>2026-12-06T10:32:57.298+01:00</lastModification>
-        <type>valid</type>
-        <validFrom>2026-08-17T00:00:00Z</validFrom>
-      </status>
-    </ves>
+  <invocationDateTime>2026-12-06T20:22:56.167779Z</invocationDateTime>
+  <invocationDurationMillis>363</invocationDurationMillis>
+  <formatVersion>2.0</formatVersion>
+  <validationDateTime>2026-12-06T21:22:56.169546+01:00</validationDateTime>
+  <validationSource>
+    <sourceTypeID>xml</sourceTypeID>
+    <partialSource>false</partialSource>
+  </validationSource>
+  <ves>
+    <vesid>eu.peppol.bis3:invoice:2026.5</vesid>
+    <name>OpenPeppol UBL Invoice (2026.5) (aka BIS Billing 3.0.22)</name>
+    <deprecated>false</deprecated>
+    <status>
+      <lastModification>2026-12-06T21:22:50.085+01:00</lastModification>
+      <type>valid</type>
+      <validFrom>2026-08-17T00:00:00Z</validFrom>
+    </status>
+  </ves>
+  <validity>valid</validity>
+  <success>true</success>
+  <interrupted>false</interrupted>
+  <mostSevereErrorLevel>SUCCESS</mostSevereErrorLevel>
+  <result>
+    <success>TRUE</success>
     <validity>valid</validity>
-    <success>true</success>
-    <interrupted>false</interrupted>
-    <mostSevereErrorLevel>SUCCESS</mostSevereErrorLevel>
-    <result>
-      <validity>valid</validity>
-      <artifactType>xsd</artifactType>
-      <artifactPathType>classpath</artifactPathType>
-      <artifactPath>external/schemas/ubl21/maindoc/UBL-Invoice-2.1.xsd</artifactPath>
-      <durationMS>81</durationMS>
-    </result>
-    <result>
-      <validity>valid</validity>
-      <artifactType>schematron-xslt2</artifactType>
-      <artifactPathType>classpath</artifactPathType>
-      <artifactPath>external/schematron/openpeppol/2026.5/xslt/CEN-EN16931-UBL.xslt</artifactPath>
-      <durationMS>247</durationMS>
-    </result>
-    <result>
-      <validity>valid</validity>
-      <artifactType>schematron-xslt2</artifactType>
-      <artifactPathType>classpath</artifactPathType>
-      <artifactPath>external/schematron/openpeppol/2026.5/xslt/PEPPOL-EN16931-UBL.xslt</artifactPath>
-      <durationMS>48</durationMS>
-    </result>
-    <durationMS>378</durationMS>
-  </validationResult>
+    <artifactType>xsd</artifactType>
+    <artifactPathType>classpath</artifactPathType>
+    <artifactPath>external/schemas/ubl21/maindoc/UBL-Invoice-2.1.xsd</artifactPath>
+    <durationMS>82</durationMS>
+  </result>
+  <result>
+    <success>TRUE</success>
+    <validity>valid</validity>
+    <artifactType>schematron-xslt2</artifactType>
+    <artifactPathType>classpath</artifactPathType>
+    <artifactPath>external/schematron/openpeppol/2026.5/xslt/CEN-EN16931-UBL.xslt</artifactPath>
+    <durationMS>235</durationMS>
+  </result>
+  <result>
+    <success>TRUE</success>
+    <validity>valid</validity>
+    <artifactType>schematron-xslt2</artifactType>
+    <artifactPathType>classpath</artifactPathType>
+    <artifactPath>external/schematron/openpeppol/2026.5/xslt/PEPPOL-EN16931-UBL.xslt</artifactPath>
+    <durationMS>43</durationMS>
+  </result>
+  <durationMS>361</durationMS>
 </validationResults>

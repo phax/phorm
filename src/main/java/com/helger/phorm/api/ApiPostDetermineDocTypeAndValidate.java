@@ -68,9 +68,7 @@ import com.helger.phive.api.result.ValidationResultList;
 import com.helger.phive.api.validity.EExtendedValidity;
 import com.helger.phive.result.PhiveResultCreator;
 import com.helger.phive.result.html.PhiveHtmlHelper;
-import com.helger.phive.result.json.PhiveJsonCodec;
 import com.helger.phive.result.pdf.PhivePdfHelper;
-import com.helger.phive.result.xml.PhiveXMLCodec;
 import com.helger.phive.xml.source.IValidationSourceXML;
 import com.helger.phive.xml.source.ValidationSourceXML;
 import com.helger.phorm.AppConfig;
@@ -384,10 +382,10 @@ public class ApiPostDetermineDocTypeAndValidate extends AbstractAPIInvoker
       CommonAPIInvoker.invoke (aResultXMLRoot, aValidationRunnable::run);
 
       // Perform conversion
-      // Nested, so that the phive result element is valid according to its XML Schema
-      aResultXMLRoot.addChild (PhiveXMLCodec.getAsXML (new PhiveResultCreator ().ves (aVES)
-                                                                                .includeValidationSourcePayload (bEmitValidationSourceContent)
-                                                                                .create (aWrappedVRL.get (), aDisplayLocale)));
+      PhormResultHelper.applyTo (aResultXMLRoot,
+                                 new PhiveResultCreator ().ves (aVES)
+                                                          .includeValidationSourcePayload (bEmitValidationSourceContent)
+                                                          .create (aWrappedVRL.get (), aDisplayLocale));
 
       if (AppConfig.isLogResponsePayload ())
       {
@@ -461,10 +459,10 @@ public class ApiPostDetermineDocTypeAndValidate extends AbstractAPIInvoker
           CommonAPIInvoker.invoke (aResultJson, aValidationRunnable::run);
 
           // Perform conversion
-          PhiveJsonCodec.applyTo (aResultJson,
-                                  new PhiveResultCreator ().ves (aVES)
-                                                           .includeValidationSourcePayload (bEmitValidationSourceContent)
-                                                           .create (aWrappedVRL.get (), aDisplayLocale));
+          PhormResultHelper.applyTo (aResultJson,
+                                     new PhiveResultCreator ().ves (aVES)
+                                                              .includeValidationSourcePayload (bEmitValidationSourceContent)
+                                                              .create (aWrappedVRL.get (), aDisplayLocale));
 
           if (AppConfig.isLogResponsePayload ())
           {

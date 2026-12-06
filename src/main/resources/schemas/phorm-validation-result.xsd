@@ -34,17 +34,22 @@
              additional leading <result> with artifactType "peppol-sbdh" is
              emitted as the envelope validation layer.
 
-    The envelope is in the empty namespace (no targetNamespace). The validation
-    result itself is the nested element "validationResult" in the namespace
-    "urn:com:helger:phive:result:v2.0", described by the XML Schema
-    "phive-result-2.0.xsd" that is contained in the phive-result JAR (phive 13+)
-    in the same "schemas" folder. It can be read with
-    com.helger.phive.result.xml.PhiveXMLCodec.read.
+    The whole document is in the empty namespace (no targetNamespace), matching
+    the serialized output.
+
+    Since phorm 3.1.0 the validation result is the phive result format 2.0
+    (phive-result-2.0.xsd in the phive-result JAR), extended with the elements of
+    the previous format that existing clients need, and without its namespace
+    (see com.helger.phorm.api.PhormResultHelper):
+      * "formatVersion", "validity" and "sourceDocument" are new
+      * Each <result> still starts with the tri-state <success>
+      * Each <item> contains the structured error location both as
+        <errorLocationObj> (previous format) and <errorLocation> (format 2.0)
 
     Element order follows the deterministic serialization order of:
       * com.helger.ddd.DocumentDetailsXMLHelper
       * com.helger.phorm.api.CommonAPIInvoker
-      * com.helger.phive.result.xml.PhiveXMLCodec
+      * com.helger.phive.result.xml.PhiveXMLCodec / com.helger.phorm.api.PhormResultHelper
 
     Note: on rare internal errors CommonAPIInvoker additionally emits a leading
     <success>false</success> and an <exception> element. That degraded fallback
@@ -52,11 +57,8 @@
     response.
 -->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
-           xmlns:phr="urn:com:helger:phive:result:v2.0"
            elementFormDefault="unqualified"
            attributeFormDefault="unqualified">
-
-  <xs:import namespace="urn:com:helger:phive:result:v2.0" schemaLocation="phive-result-2.0.xsd"/>
 
   <xs:element name="validationResults" type="ValidationResultsType">
     <xs:annotation>
@@ -114,11 +116,182 @@
       </xs:element>
 
       <!-- ============================================================== -->
-      <!-- Validation result - PhiveXMLCodec (phive-result-2.0.xsd).       -->
+      <!-- Validation result - PhiveXMLCodec and PhormResultHelper.       -->
       <!-- ============================================================== -->
-      <xs:element ref="phr:validationResult">
-        <xs:annotation><xs:documentation>The validation result in the phive result format 2.0.</xs:documentation></xs:annotation>
+      <xs:element name="formatVersion" type="xs:token">
+        <xs:annotation><xs:documentation>The version of the phive result format, e.g. "2.0". Since phorm 3.1.0.</xs:documentation></xs:annotation>
       </xs:element>
+      <xs:element name="validationDateTime" type="xs:dateTime">
+        <xs:annotation><xs:documentation>Timestamp when the validation was performed.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="validationSource" type="ValidationSourceType" minOccurs="0"/>
+      <xs:element name="sourceDocument" type="SourceDocumentType" minOccurs="0">
+        <xs:annotation><xs:documentation>Metadata of the validated document. Since phorm 3.1.0 (currently not emitted by Phorm).</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="ves" type="VESType" minOccurs="0">
+        <xs:annotation><xs:documentation>Details of the Validation Executor Set that was used.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="validity" type="ValidityType">
+        <xs:annotation><xs:documentation>The overall validity. Since phorm 3.1.0.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="success" type="xs:boolean">
+        <xs:annotation><xs:documentation>Overall validity: true if the document is considered valid.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="interrupted" type="xs:boolean">
+        <xs:annotation><xs:documentation>true if at least one layer was skipped, because a previous layer failed.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="mostSevereErrorLevel" type="xs:string" minOccurs="0">
+        <xs:annotation><xs:documentation>Highest error level encountered, e.g. "SUCCESS", "WARN", "ERROR".</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="result" type="ValidationResultType" minOccurs="0" maxOccurs="unbounded">
+        <xs:annotation><xs:documentation>One entry per validation layer.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="durationMS" type="xs:long" minOccurs="0">
+        <xs:annotation><xs:documentation>Overall validation duration in milliseconds (present when known).</xs:documentation></xs:annotation>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- ================================================================== -->
+  <!-- Validation source (PhiveXMLHelper.getXMLValidationSource).          -->
+  <!-- Phorm never emits the payload, so payloadBase64 is optional.        -->
+  <!-- ================================================================== -->
+  <xs:complexType name="ValidationSourceType">
+    <xs:sequence>
+      <xs:element name="sourceTypeID" type="xs:string"/>
+      <xs:element name="systemID" type="xs:string" minOccurs="0"/>
+      <xs:element name="partialSource" type="xs:boolean"/>
+      <xs:element name="payloadBase64" type="xs:string" minOccurs="0">
+        <xs:annotation><xs:documentation>Base64 encoded validation source payload (not emitted by Phorm).</xs:documentation></xs:annotation>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- Source document metadata (PhiveXMLCodec). Since phorm 3.1.0. -->
+  <xs:complexType name="SourceDocumentType">
+    <xs:sequence>
+      <xs:element name="fileName" type="xs:string" minOccurs="0"/>
+      <xs:element name="mimeType" type="xs:string"/>
+      <xs:element name="description" type="xs:string" minOccurs="0"/>
+      <xs:element name="size" type="xs:long"/>
+      <xs:element name="sha256" type="xs:hexBinary"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- The validity of a validation layer or of the overall result. -->
+  <xs:simpleType name="ValidityType">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="skipped">
+        <xs:annotation><xs:documentation>Not executed, because a previous layer failed</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="not-applicable">
+        <xs:annotation><xs:documentation>Not executed, because the layer does not apply to the document. Since phorm 3.1.0.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="valid"/>
+      <xs:enumeration value="invalid"/>
+      <xs:enumeration value="unclear"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- ================================================================== -->
+  <!-- Validation Executor Set details (PhiveXMLHelper.getXMLVES).         -->
+  <!-- ================================================================== -->
+  <xs:complexType name="VESType">
+    <xs:sequence>
+      <xs:element name="vesid" type="xs:string">
+        <xs:annotation><xs:documentation>The single-string VESID coordinate.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="name" type="xs:string">
+        <xs:annotation><xs:documentation>Human readable display name of the VES.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="deprecated" type="xs:boolean"/>
+      <xs:element name="status" type="VESStatusType"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- VES status (PhiveXMLHelper.getXMLVESStatus). -->
+  <xs:complexType name="VESStatusType">
+    <xs:sequence>
+      <xs:element name="lastModification" type="xs:dateTime"/>
+      <xs:element name="type" type="xs:string">
+        <xs:annotation><xs:documentation>Status type ID, e.g. "valid", "deprecated".</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="validFrom" type="xs:dateTime" minOccurs="0"/>
+      <xs:element name="validTo" type="xs:dateTime" minOccurs="0"/>
+      <xs:element name="deprecationReason" type="xs:string" minOccurs="0"/>
+      <xs:element name="replacementVesid" type="xs:string" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- ================================================================== -->
+  <!-- One validation layer result (PhiveXMLCodec, PhormResultHelper).    -->
+  <!-- ================================================================== -->
+  <xs:complexType name="ValidationResultType">
+    <xs:sequence>
+      <xs:element name="success" type="xs:string">
+        <xs:annotation>
+          <xs:documentation>Tri-state validity for backwards compatibility: "TRUE" (valid), "FALSE" (invalid) or "UNDEFINED" (anything else, e.g. skipped or not applicable).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="validity" type="ValidityType">
+        <xs:annotation><xs:documentation>Extended validity ID, e.g. "valid", "invalid", "skipped", "not-applicable".</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="artifactType" type="xs:string">
+        <xs:annotation><xs:documentation>Validation type ID of this layer, e.g. "xsd", "schematron", "peppol-sbdh".</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="artifactPathType" type="xs:string" minOccurs="0"/>
+      <xs:element name="artifactPath" type="xs:string"/>
+      <xs:element name="item" type="ErrorType" minOccurs="0" maxOccurs="unbounded">
+        <xs:annotation><xs:documentation>Individual errors/warnings of this layer.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="durationMS" type="xs:long">
+        <xs:annotation><xs:documentation>Duration of this layer in milliseconds.</xs:documentation></xs:annotation>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- ================================================================== -->
+  <!-- A single error/warning item (PhiveXMLCodec, PhormResultHelper).     -->
+  <!-- ================================================================== -->
+  <xs:complexType name="ErrorType">
+    <xs:sequence>
+      <xs:element name="errorDateTime" type="xs:dateTime" minOccurs="0"/>
+      <xs:element name="errorLevel" type="xs:string" minOccurs="0">
+        <xs:annotation><xs:documentation>e.g. "SUCCESS", "INFO", "WARN", "ERROR".</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="errorID" type="xs:string" minOccurs="0"/>
+      <xs:element name="errorFieldName" type="xs:string" minOccurs="0"/>
+      <xs:element name="errorLocationObj" type="ErrorLocationType" minOccurs="0">
+        <xs:annotation><xs:documentation>The structured error location of the previous format - same content as errorLocation.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="errorLocation" type="ErrorLocationType" minOccurs="0">
+        <xs:annotation><xs:documentation>The structured error location of the format 2.0. Since phorm 3.1.0.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="test" type="xs:string" minOccurs="0">
+        <xs:annotation><xs:documentation>The Schematron test expression, when applicable.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="errorText" type="xs:string" minOccurs="0"/>
+      <xs:element name="exception" type="ExceptionType" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- Error location (PhiveXMLCodec). -->
+  <xs:complexType name="ErrorLocationType">
+    <xs:sequence>
+      <xs:element name="resource" type="xs:string" minOccurs="0"/>
+      <xs:element name="line" type="xs:int" minOccurs="0"/>
+      <xs:element name="col" type="xs:int" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- Exception (PhiveXMLCodec). -->
+  <xs:complexType name="ExceptionType">
+    <xs:sequence>
+      <xs:element name="class" type="xs:string">
+        <xs:annotation><xs:documentation>Fully qualified exception class name.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="message" type="xs:string" minOccurs="0"/>
+      <xs:element name="stackTrace" type="xs:string"/>
     </xs:sequence>
   </xs:complexType>
 

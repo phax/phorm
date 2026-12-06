@@ -169,8 +169,7 @@ public final class MainRunDDAndValidateJdkHttpClient
     // "invocationDateTime" : "2026-07-09T12:34:56.789Z",
     // "invocationDurationMillis": 123 // total API invocation duration
     // }
-    // For XML output the root element is <validationResults>, containing the
-    // phive result as nested <validationResult>; for HTML a ready
+    // For XML output the root element is <validationResults>; for HTML a ready
     // to render report is returned. Change the "Accept" header above accordingly.
 
     // With the default server setting "phorm.api.response.onfailure.http400=true"

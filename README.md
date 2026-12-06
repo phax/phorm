@@ -241,8 +241,8 @@ The service offers the following REST APIs below `/api`.
     If the HTTP Request Header `Accept` with value `text/html` is present, the result is an HTML file.
     If the HTTP Request Header `Accept` with value `application/pdf` is present, the result is a PDF file (since v3.0.0).
     Else the result is a JSON structure.
-  * The JSON and XML results use the [phive](https://github.com/phax/phive) result format 2.0 (since v3.1.0), described by `schemas/phive-result-2.0.schema.json` and `schemas/phive-result-2.0.xsd` in the phive-result JAR.
-    In JSON its fields are part of the top-level object; in XML it is the nested element `validationResult` in the namespace `urn:com:helger:phive:result:v2.0` (see `schemas/phorm-validation-result.xsd`)
+  * The JSON and XML results contain the [phive](https://github.com/phax/phive) result format 2.0 (since v3.1.0), extended with the fields of the previous format for backwards compatibility (the tri-state `success` of each layer and the error location as `errorLocationObj`).
+    The XML representation has no namespace and is described by `schemas/phorm-validation-result.xsd`
   * Test invocation (replace `XXX` with real token):
     * `curl -X POST -H "Content-Type: application/xml" -H "X-Token: XXX" -d @src/test/resources/testfiles/peppol-bis3/base-example.xml http://localhost:8080/api/validate/eu.peppol.bis3:invoice:latest`
 * GET **`/api/get/vesids`** (since v2.0.0)
@@ -606,16 +606,20 @@ As an alternative to using `private-application.properties` you may also conside
 
 # News and noteworthy
 
-v3.1.0 - work in progress
+v3.1.0 - 2026-12-06
 * Updated to phive 13.0.1, phive-rules 5.1.0, phive-rules-legacy 5.0.0 and ph-schematron 11.2.0
-* The JSON and XML validation results of `/api/validate/{vesid}`, `/api/dd_and_validate` and `/api/hybrid_validate` now use the versioned phive result format 2.0. Clients that parse them must be adapted:
+* Most of the rules are now compiled with [phoxtrot](https://github.com/phax/phoxtrot/)
+* The JSON and XML validation results of `/api/validate/{vesid}`, `/api/dd_and_validate` and `/api/hybrid_validate` now contain the versioned phive result format 2.0, extended with the previous fields that existing clients need, so that they stay compatible:
   * New fields `formatVersion` (`2.0`) and `validity` (the overall validity)
-  * The `success` of each validation layer was removed - use its `validity` instead
-  * The structured error location is now called `errorLocation` (was `errorLocationObj`)
-  * A validation layer whose prerequisite is not fulfilled has the validity `not-applicable` (was `skipped`); if no layer applies, the overall `validity` is `unclear` and `success` is `false`
-  * The artefact type of a prebuilt XSLT contains the XSLT version, e.g. `schematron-xslt2` instead of `schematron-xslt`
-  * XML only: the validation result is the nested element `validationResult` in the namespace `urn:com:helger:phive:result:v2.0` within the root element `validationResults`. The document details and the invocation details stay in no namespace. `schemas/phorm-validation-result.xsd` imports the XML Schema `phive-result-2.0.xsd` of phive-result for it
-* Added the new configuration property `phorm.builtinrules.enabled` (default `true`). If `false`, the built-in rules are not registered and only the rules of the external repositories are used. The built-in rules are then only loaded, if an external VES requires one of them. It requires `phorm.repositories.file` to be set
+  * Each validation layer still contains the tri-state `success` (`TRUE`, `FALSE` or `UNDEFINED`), but `validity` should be used instead
+  * Each error contains the structured error location both as `errorLocation` (format 2.0) and as `errorLocationObj` (previous format)
+  * A validation layer whose prerequisite is not fulfilled has the validity `not-applicable` (was `skipped`); its `success` is `UNDEFINED`, as before.
+    If no layer applies, the overall `validity` is `unclear` and `success` is `false`
+  * The XML representation keeps the previous structure without a namespace; `schemas/phorm-validation-result.xsd` contains the new elements
+* Added the new configuration property `phorm.builtinrules.enabled` (default `true`).
+  If `false`, the built-in rules are not registered and only the rules of the external repositories are used.
+  The built-in rules are then only loaded, if an external VES requires one of them.
+  It requires `phorm.repositories.file` to be set
 * The Docker image carries the OCI labels (`org.opencontainers.image.*`) and no longer contains the default Tomcat web applications
 * The Docker image sets `-XX:InitialRAMPercentage=10 -XX:MinRAMPercentage=50 -XX:MaxRAMPercentage=80`, so that the heap follows the memory limit of the container
 * The `Dockerfile` now always downloads the WAR from the GitHub release (build argument `VERSION`, required) instead of using the local `target/*.war`, so that a local `private-application.properties` is never part of the image
