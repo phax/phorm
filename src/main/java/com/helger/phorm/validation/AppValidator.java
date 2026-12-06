@@ -43,11 +43,11 @@ import com.helger.datetime.helper.PDTFactory;
 import com.helger.diagnostics.error.SingleError;
 import com.helger.diagnostics.error.list.ErrorList;
 import com.helger.diver.api.coord.DVRCoordinate;
+import com.helger.phive.api.execute.ValidationContext;
 import com.helger.phive.api.execute.ValidationExecutionManager;
 import com.helger.phive.api.executorset.IValidationExecutorSet;
 import com.helger.phive.api.executorset.ValidationExecutorSetRegistry;
 import com.helger.phive.api.result.ValidationResultList;
-import com.helger.phive.api.validity.IValidityDeterminator;
 import com.helger.phive.rules.all.PhiveRulesValidation;
 import com.helger.phive.rules.all.legacy.PhiveRulesLegacyValidation;
 import com.helger.phive.ves.engine.load.LoadedVES;
@@ -95,7 +95,6 @@ public class AppValidator
   }
 
   private static final ValidationExecutorSetRegistry <IValidationSourceXML> VESREG = new ValidationExecutorSetRegistry <> ();
-  private static final IValidityDeterminator <IValidationSourceXML> VD = IValidityDeterminator.createDefault ();
   // Guards the registry against lookups while the external VES are swapped
   private static final SimpleReadWriteLock RW_LOCK = new SimpleReadWriteLock ();
   // Key is the VESID, value is the repository ID
@@ -479,8 +478,9 @@ public class AppValidator
            .setAttribute (CPhormTelemetry.ATTR_VESID_NAME, sVESName)
            .setAttribute (CPhormTelemetry.ATTR_VESID_REPOSITORY, sRepoID);
 
-      final ValidationResultList aVRL = new ValidationExecutionManager <> (VD, aVES).executeValidation (aSrc,
-                                                                                                        aDisplayLocale);
+      final ValidationResultList aVRL = ValidationExecutionManager.executeValidation (aVES,
+                                                                                      aSrc,
+                                                                                      ValidationContext.createDefault (aDisplayLocale));
 
       final int nErrors = aVRL.getAllErrors ().size ();
       final int nFailures = aVRL.getAllFailures ().size ();

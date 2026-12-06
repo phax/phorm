@@ -37,7 +37,7 @@ import com.helger.json.JsonArray;
 import com.helger.json.JsonObject;
 import com.helger.json.serialize.JsonWriter;
 import com.helger.json.serialize.JsonWriterSettings;
-import com.helger.phive.result.json.CPhiveJson;
+import com.helger.phive.result.CPhiveResult;
 import com.helger.phive.result.json.PhiveJsonHelper;
 import com.helger.phorm.AppConfig;
 import com.helger.phorm.CApp;
@@ -49,8 +49,8 @@ import com.helger.photon.app.PhotonUnifiedResponse;
 import com.helger.web.scope.IRequestWebScopeWithoutResponse;
 
 /**
- * Admin API: reload the external repositories from the configured repository configuration file.
- * If anything fails, the previously loaded VES stay active. The readiness is set according to the
+ * Admin API: reload the external repositories from the configured repository configuration file. If
+ * anything fails, the previously loaded VES stay active. The readiness is set according to the
  * result.
  *
  * @author Philip Helger
@@ -100,7 +100,7 @@ public class ApiPostAdminReloadRepositories extends AbstractAPIInvoker
                                                                      aErrorList);
     AppValidatorReadiness.onExternalRepositoriesReloaded (eSuccess.isSuccess ());
     CommonAPIInvoker.invoke (aJson, () -> {
-      aJson.add (CPhiveJson.JSON_SUCCESS, eSuccess.isSuccess ());
+      aJson.add (CPhiveResult.SUCCESS, eSuccess.isSuccess ());
       if (eSuccess.isSuccess ())
       {
         // Report the differences to the previous state
@@ -120,7 +120,8 @@ public class ApiPostAdminReloadRepositories extends AbstractAPIInvoker
     if (eSuccess.isSuccess ())
       LOGGER.info (sLogPrefix + "Successfully reloaded the external repositories");
     else
-      LOGGER.error (sLogPrefix + "Failed to reload the external repositories - keeping the previous state, but phorm is not ready");
+      LOGGER.error (sLogPrefix +
+                    "Failed to reload the external repositories - keeping the previous state, but phorm is not ready");
 
     if (AppConfig.isLogResponsePayload ())
     {

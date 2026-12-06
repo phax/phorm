@@ -26,10 +26,10 @@ import com.helger.base.iface.IThrowingRunnable;
 import com.helger.base.timing.StopWatch;
 import com.helger.datetime.helper.PDTFactory;
 import com.helger.json.IJsonObject;
-import com.helger.phive.result.json.CPhiveJson;
-import com.helger.phive.result.json.PhiveJsonHelper;
-import com.helger.phive.result.xml.CPhiveXML;
-import com.helger.phive.result.xml.PhiveXMLHelper;
+import com.helger.phive.result.CPhiveResult;
+import com.helger.phive.result.PhiveResultCreator;
+import com.helger.phive.result.json.PhiveJsonCodec;
+import com.helger.phive.result.xml.PhiveXMLCodec;
 import com.helger.xml.microdom.IMicroElement;
 
 @Immutable
@@ -48,8 +48,8 @@ public final class CommonAPIInvoker
     }
     catch (final Exception ex)
     {
-      aJson.add (CPhiveJson.JSON_SUCCESS, false);
-      aJson.add (CPhiveJson.JSON_EXCEPTION, PhiveJsonHelper.getJsonStackTrace (ex));
+      aJson.add (CPhiveResult.SUCCESS, false);
+      aJson.add (CPhiveResult.EXCEPTION, PhiveJsonCodec.getAsJson (PhiveResultCreator.createException (ex)));
     }
     aSW.stop ();
 
@@ -67,8 +67,8 @@ public final class CommonAPIInvoker
     }
     catch (final Exception ex)
     {
-      aXML.addElement (CPhiveXML.XML_SUCCESS).addText (false);
-      aXML.addChild (PhiveXMLHelper.getXMLStackTrace (ex, CPhiveXML.XML_EXCEPTION));
+      aXML.addElement (CPhiveResult.SUCCESS).addText (false);
+      aXML.addChild (PhiveXMLCodec.getAsXML (PhiveResultCreator.createException (ex), CPhiveResult.EXCEPTION));
     }
     aSW.stop ();
 

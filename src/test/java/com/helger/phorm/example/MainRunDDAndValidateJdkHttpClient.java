@@ -159,15 +159,18 @@ public final class MainRunDDAndValidateJdkHttpClient
     // "documentDetails" : { ... }, // detected sender/receiver/doctype/VESID/...
     // "ves" : { ... }, // the resolved validation executor set (vesid/name/status)
     // "validationSource": { ... }, // sourceTypeID + partialSource flag
+    // "formatVersion" : "2.0", // phive result format version
+    // "validity" : "valid", // overall validity: valid|invalid|unclear
     // "success" : true|false, // overall validation success
     // "interrupted" : true|false,
     // "mostSevereErrorLevel" : "ERROR", // "SUCCESS" when everything passed
-    // "result" : [ ... ], // per validation-layer results incl. error "item" list
+    // "results" : [ ... ], // per validation-layer results incl. error "items" list
     // "durationMS" : 644, // pure validation duration
     // "invocationDateTime" : "2026-07-09T12:34:56.789Z",
     // "invocationDurationMillis": 123 // total API invocation duration
     // }
-    // For XML output the root element is <validationResults>; for HTML a ready
+    // For XML output the root element is <validationResults>, containing the
+    // phive result as nested <validationResult>; for HTML a ready
     // to render report is returned. Change the "Accept" header above accordingly.
 
     // With the default server setting "phorm.api.response.onfailure.http400=true"

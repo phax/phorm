@@ -29,18 +29,22 @@ import com.helger.io.file.FileSystemIterator;
 import com.helger.io.file.IFileFilter;
 import com.helger.io.resource.ClassPathResource;
 import com.helger.io.resource.FileSystemResource;
+import com.helger.io.resource.IReadableResource;
+import com.helger.phive.result.CPhiveResult;
 import com.helger.xml.schema.XMLSchemaValidationHelper;
 
 /**
  * Test class that ensures the XML responses of the validation APIs match the published XML Schema
- * {@code schemas/phorm-validation-result.xsd}.
+ * {@code schemas/phorm-validation-result.xsd}. The imported phive result XML Schema is taken from the
+ * phive-result JAR, as the relative schema location cannot be resolved from there.
  *
  * @author Philip Helger
  */
 public final class ValidationResultSchemaTest
 {
   private static final Logger LOGGER = LoggerFactory.getLogger (ValidationResultSchemaTest.class);
-  private static final ClassPathResource SCHEMA = new ClassPathResource ("schemas/phorm-validation-result.xsd");
+  private static final IReadableResource [] SCHEMAS = { new ClassPathResource (CPhiveResult.XSD_PATH),
+                                                        new ClassPathResource ("schemas/phorm-validation-result.xsd") };
 
   @Test
   public void testExampleResponses ()
@@ -53,7 +57,7 @@ public final class ValidationResultSchemaTest
                                                                                  .and (IFileFilter.fileOnly ())))
     {
       LOGGER.info (f.getName ());
-      final IErrorList aEL = XMLSchemaValidationHelper.validate (SCHEMA, new FileSystemResource (f));
+      final IErrorList aEL = XMLSchemaValidationHelper.validate (SCHEMAS, new FileSystemResource (f));
       assertTrue ("Schema validation failed[" + f.getName () + "]: " + aEL.toString (), aEL.containsNoError ());
     }
   }

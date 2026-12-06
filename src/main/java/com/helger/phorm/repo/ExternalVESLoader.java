@@ -44,6 +44,7 @@ import com.helger.phive.api.source.IValidationSource;
 import com.helger.phive.ves.engine.load.IVESRequirementResolver;
 import com.helger.phive.ves.engine.load.LoadedVES;
 import com.helger.phive.ves.engine.load.VESLoader;
+import com.helger.phive.ves.engine.load.VESLoaderConfig;
 import com.helger.phive.ves.model.v1.EVESSyntax;
 import com.helger.phive.xml.source.IValidationSourceXML;
 import com.helger.phorm.CApp;
@@ -207,8 +208,11 @@ public final class ExternalVESLoader
       }
 
       // Eager, so that problems with required VES are detected now and not on first validation
-      final VESLoader aLoader = new VESLoader (aRepo.getRepoStorage ()).setUseEagerRequirementLoading (true)
-                                                                       .setRequirementResolver (aRequirementResolver);
+      final VESLoader aLoader = new VESLoader (aRepo.getRepoStorage (),
+                                               VESLoaderConfig.builder ()
+                                                              .useEagerRequirementLoading (true)
+                                                              .requirementResolver (aRequirementResolver)
+                                                              .build ());
       final ICommonsList <DVRCoordinate> aVESIDs = RepositoryVESEnumerator.getAllVESIDs (aRepo.getRepoStorage (),
                                                                                          aRepo.getTopTocService ());
       LOGGER.info ("Found " + aVESIDs.size () + " VES in repository '" + sRepoID + "'");
