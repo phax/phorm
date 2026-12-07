@@ -614,7 +614,9 @@ As an alternative to using `private-application.properties` you may also conside
 
 # News and noteworthy
 
-v3.1.1 - work in progress
+v3.1.1 - 2026-12-08
+* Updated to phive 13.0.2, phive-rules 5.1.1 and ph-commons 12.9.1
+* The validation layers of the JSON and XML results are now written with the format 1.0 codecs of phive (`PhiveJsonCodecV1` / `PhiveXMLCodecV1`), extended with the format 2.0 error location - the output is unchanged
 * Added the new API `GET /api/openapi.json` that delivers an OpenAPI 3.1 description of all endpoints and of the JSON data model of all responses.
   The phive result format is included from the JSON Schema of phive-result, so that it always matches the phive version in use
 * The root page (`/`) links to the OpenAPI description and to the GitHub project

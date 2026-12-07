@@ -29,6 +29,7 @@ import com.helger.json.IJsonObject;
 import com.helger.phive.result.CPhiveResult;
 import com.helger.phive.result.PhiveResultCreator;
 import com.helger.phive.result.json.PhiveJsonCodec;
+import com.helger.phive.result.xml.PhiveXMLCodecV1;
 import com.helger.xml.microdom.IMicroElement;
 
 @Immutable
@@ -67,7 +68,7 @@ public final class CommonAPIInvoker
     catch (final Exception ex)
     {
       aXML.addElement (CPhiveResult.SUCCESS).addText (false);
-      aXML.addChild (PhormResultHelper.getExceptionAsXML (ex, CPhiveResult.EXCEPTION));
+      aXML.addChild (PhiveXMLCodecV1.getAsXML (PhiveResultCreator.createException (ex), CPhiveResult.EXCEPTION));
     }
     aSW.stop ();
 

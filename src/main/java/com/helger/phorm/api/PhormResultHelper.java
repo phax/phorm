@@ -16,26 +16,21 @@
  */
 package com.helger.phorm.api;
 
-import java.util.Map;
-
 import org.jspecify.annotations.NonNull;
-import org.jspecify.annotations.Nullable;
 
-import com.helger.annotation.Nonempty;
 import com.helger.annotation.concurrent.Immutable;
 import com.helger.collection.commons.ICommonsList;
-import com.helger.json.IJson;
 import com.helger.json.IJsonArray;
 import com.helger.json.IJsonObject;
 import com.helger.json.JsonArray;
-import com.helger.json.JsonObject;
-import com.helger.phive.api.validity.EExtendedValidity;
 import com.helger.phive.result.CPhiveResult;
-import com.helger.phive.result.PhiveResultCreator;
 import com.helger.phive.result.json.PhiveJsonCodec;
+import com.helger.phive.result.json.PhiveJsonCodecV1;
 import com.helger.phive.result.model.PhiveResult;
+import com.helger.phive.result.model.PhiveResultItem;
 import com.helger.phive.result.model.PhiveResultLayer;
 import com.helger.phive.result.xml.PhiveXMLCodec;
+import com.helger.phive.result.xml.PhiveXMLCodecV1;
 import com.helger.xml.microdom.IMicroElement;
 import com.helger.xml.microdom.IMicroNode;
 import com.helger.xml.microdom.IMicroText;
@@ -52,6 +47,8 @@ import com.helger.xml.microdom.MicroElement;
  * <li>The XML representation contains no namespace and is part of the response element, as
  * before</li>
  * </ul>
+ * The validation layers are written with the format 1.0 codecs of phive ({@link PhiveJsonCodecV1}
+ * / {@link PhiveXMLCodecV1}), extended with the format 2.0 error location.
  *
  * @author Philip Helger
  * @since 3.1.0
@@ -59,37 +56,24 @@ import com.helger.xml.microdom.MicroElement;
 @Immutable
 public final class PhormResultHelper
 {
-  /** Per layer success of the format 1.0: the layer is valid */
-  public static final String LAYER_SUCCESS_TRUE = "TRUE";
-  /** Per layer success of the format 1.0: the layer is invalid */
-  public static final String LAYER_SUCCESS_FALSE = "FALSE";
-  /** Per layer success of the format 1.0: anything else (e.g. skipped or not applicable) */
-  public static final String LAYER_SUCCESS_UNDEFINED = "UNDEFINED";
-  /** The name of the structured error location in the format 1.0 */
-  public static final String ERROR_LOCATION_OBJ_V1 = "errorLocationObj";
-
   private PhormResultHelper ()
   {}
 
-  /**
-   * @param eValidity
-   *        The validity of a layer. May be <code>null</code>.
-   * @return The tri-state success of the format 1.0 for the provided validity. Not applicable,
-   *         unclear and unknown validities are "undefined", which phive 12 readers handle as
-   *         skipped. Never <code>null</code>.
-   */
   @NonNull
-  @Nonempty
-  public static String getLayerSuccessV1 (@Nullable final EExtendedValidity eValidity)
+  private static IJsonObject _getLayerAsJson (@NonNull final PhiveResultLayer aLayer)
   {
-    if (eValidity != null)
+    final IJsonObject ret = PhiveJsonCodecV1.getAsJson (aLayer);
+    final IJsonArray aItems = new JsonArray ();
+    for (final PhiveResultItem aItem : aLayer.items ())
     {
-      if (eValidity.isValid ())
-        return LAYER_SUCCESS_TRUE;
-      if (eValidity.isInvalid ())
-        return LAYER_SUCCESS_FALSE;
+      // Format 2.0 item, plus the error location of the format 1.0 at the end
+      aItems.add (PhiveJsonCodec.getAsJson (aItem)
+                                .addIfNotNull (CPhiveResult.V1_ERROR_LOCATION,
+                                               PhiveJsonCodec.getAsJson (aItem.errorLocation ())));
     }
-    return LAYER_SUCCESS_UNDEFINED;
+    // Replaces the items at the same position
+    ret.add (CPhiveResult.ITEMS, aItems);
+    return ret;
   }
 
   /**
@@ -106,61 +90,46 @@ public final class PhormResultHelper
 
     final IJsonArray aLayers = new JsonArray ();
     for (final PhiveResultLayer aLayer : aResult.results ())
-    {
-      // The success is the first field of a layer, as in the format 1.0
-      final IJsonObject aLayerJson = new JsonObject ().add (CPhiveResult.SUCCESS,
-                                                            getLayerSuccessV1 (aLayer.validity ()));
-      for (final Map.Entry <String, IJson> aEntry : PhiveJsonCodec.getAsJson (aLayer))
-        aLayerJson.add (aEntry.getKey (), aEntry.getValue ());
-
-      final IJsonArray aItems = aLayerJson.getAsArray (CPhiveResult.ITEMS);
-      if (aItems != null)
-        for (final IJson aItem : aItems)
-          if (aItem.isObject ())
-          {
-            final IJsonObject aItemJson = aItem.getAsObject ();
-            final IJsonObject aLocation = aItemJson.getAsObject (CPhiveResult.ERROR_LOCATION);
-            if (aLocation != null)
-              aItemJson.add (ERROR_LOCATION_OBJ_V1, aLocation.getClone ());
-          }
-      aLayers.add (aLayerJson);
-    }
+      aLayers.add (_getLayerAsJson (aLayer));
     // Replaces the results at the same position
     aTarget.add (CPhiveResult.RESULTS, aLayers);
   }
 
-  private static void _copyChildrenWithoutNamespaceRecursive (@NonNull final IMicroElement aSrc,
-                                                               @NonNull final IMicroElement aDst)
+  @NonNull
+  private static IMicroElement _getLayerAsXML (@NonNull final PhiveResultLayer aLayer)
   {
-    if (aSrc.hasLocalName (CPhiveResult.XML_RESULT))
+    final IMicroElement ret = PhiveXMLCodecV1.getAsXML (aLayer, CPhiveResult.XML_RESULT);
+    final ICommonsList <IMicroElement> aItemElements = ret.getAllChildElements (CPhiveResult.XML_ITEM);
+    int nIndex = 0;
+    for (final PhiveResultItem aItem : aLayer.items ())
     {
-      // The success is the first element of a layer, as in the format 1.0
-      final IMicroElement eValidity = aSrc.getFirstChildElement (CPhiveResult.XML_NAMESPACE_URI,
-                                                                 CPhiveResult.VALIDITY);
-      final EExtendedValidity eLayerValidity = eValidity == null ? null
-                                                                 : EExtendedValidity.getFromIDOrNull (eValidity.getTextContent ());
-      aDst.addElement (CPhiveResult.SUCCESS).addText (getLayerSuccessV1 (eLayerValidity));
+      final IMicroElement eItem = aItemElements.get (nIndex++);
+      final IMicroElement eLocationV1 = eItem.getFirstChildElement (CPhiveResult.V1_ERROR_LOCATION);
+      if (eLocationV1 != null)
+      {
+        // The error location of the format 2.0 directly after the one of the format 1.0
+        eItem.insertAfter (PhiveXMLCodecV1.getAsXML (aItem.errorLocation (), CPhiveResult.ERROR_LOCATION),
+                           eLocationV1);
+      }
     }
+    return ret;
+  }
 
+  @NonNull
+  private static IMicroElement _getWithoutNamespaceRecursive (@NonNull final IMicroElement aSrc)
+  {
+    final IMicroElement ret = new MicroElement (aSrc.getLocalName ());
     final ICommonsList <IMicroNode> aChildren = aSrc.getAllChildren ();
     if (aChildren != null)
       for (final IMicroNode aChild : aChildren)
       {
         if (aChild instanceof final IMicroElement eChild)
-        {
-          if (aSrc.hasLocalName (CPhiveResult.XML_ITEM) && eChild.hasLocalName (CPhiveResult.ERROR_LOCATION))
-          {
-            // Same position as in the format 1.0
-            final IMicroElement eLocationV1 = aDst.addElement (ERROR_LOCATION_OBJ_V1);
-            _copyChildrenWithoutNamespaceRecursive (eChild, eLocationV1);
-          }
-          final IMicroElement eDstChild = aDst.addElement (eChild.getLocalName ());
-          _copyChildrenWithoutNamespaceRecursive (eChild, eDstChild);
-        }
+          ret.addChild (_getWithoutNamespaceRecursive (eChild));
         else
           if (aChild instanceof final IMicroText aText)
-            aDst.addText (aText.getData ().toString ());
+            ret.addText (aText.getData ().toString ());
       }
+    return ret;
   }
 
   /**
@@ -174,23 +143,13 @@ public final class PhormResultHelper
    */
   public static void applyTo (@NonNull final IMicroElement aTarget, @NonNull final PhiveResult aResult)
   {
-    _copyChildrenWithoutNamespaceRecursive (PhiveXMLCodec.getAsXML (aResult), aTarget);
-  }
-
-  /**
-   * @param t
-   *        The exception to convert. May not be <code>null</code>.
-   * @param sElementName
-   *        The name of the element to create. May neither be <code>null</code> nor empty.
-   * @return The exception as XML element without a namespace. Never <code>null</code>.
-   */
-  @NonNull
-  public static IMicroElement getExceptionAsXML (@NonNull final Throwable t, @NonNull @Nonempty final String sElementName)
-  {
-    final IMicroElement ret = new MicroElement (sElementName);
-    _copyChildrenWithoutNamespaceRecursive (PhiveXMLCodec.getAsXML (PhiveResultCreator.createException (t),
-                                                                    sElementName),
-                                            ret);
-    return ret;
+    int nLayerIndex = 0;
+    for (final IMicroElement eChild : PhiveXMLCodec.getAsXML (aResult).getAllChildElements ())
+    {
+      if (eChild.hasLocalName (CPhiveResult.XML_RESULT))
+        aTarget.addChild (_getLayerAsXML (aResult.results ().get (nLayerIndex++)));
+      else
+        aTarget.addChild (_getWithoutNamespaceRecursive (eChild));
+    }
   }
 }

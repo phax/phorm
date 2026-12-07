@@ -50,6 +50,7 @@ import com.helger.xml.microdom.IMicroDocument;
 import com.helger.xml.microdom.IMicroElement;
 import com.helger.xml.microdom.IMicroNode;
 import com.helger.xml.microdom.MicroDocument;
+import com.helger.xml.microdom.MicroElement;
 import com.helger.xml.microdom.serialize.MicroWriter;
 import com.helger.xml.schema.XMLSchemaValidationHelper;
 
@@ -87,17 +88,6 @@ public final class PhormResultHelperTest
   }
 
   @Test
-  public void testLayerSuccessV1 ()
-  {
-    assertEquals ("TRUE", PhormResultHelper.getLayerSuccessV1 (EExtendedValidity.VALID));
-    assertEquals ("FALSE", PhormResultHelper.getLayerSuccessV1 (EExtendedValidity.INVALID));
-    assertEquals ("UNDEFINED", PhormResultHelper.getLayerSuccessV1 (EExtendedValidity.SKIPPED));
-    assertEquals ("UNDEFINED", PhormResultHelper.getLayerSuccessV1 (EExtendedValidity.NOT_APPLICABLE));
-    assertEquals ("UNDEFINED", PhormResultHelper.getLayerSuccessV1 (EExtendedValidity.UNCLEAR));
-    assertEquals ("UNDEFINED", PhormResultHelper.getLayerSuccessV1 (null));
-  }
-
-  @Test
   public void testJson ()
   {
     final IJsonObject aJson = new JsonObject ();
@@ -122,8 +112,8 @@ public final class PhormResultHelperTest
     // The error location in both formats
     final IJsonObject aItem = aLayers.getObjectAtIndex (1).getAsArray (CPhiveResult.ITEMS).getObjectAtIndex (0);
     assertEquals (3, aItem.getAsObject (CPhiveResult.ERROR_LOCATION).getAsInt (CPhiveResult.LINE_NUM));
-    assertEquals (3, aItem.getAsObject (PhormResultHelper.ERROR_LOCATION_OBJ_V1).getAsInt (CPhiveResult.LINE_NUM));
-    assertEquals (7, aItem.getAsObject (PhormResultHelper.ERROR_LOCATION_OBJ_V1).getAsInt (CPhiveResult.COLUMN_NUM));
+    assertEquals (3, aItem.getAsObject (CPhiveResult.V1_ERROR_LOCATION).getAsInt (CPhiveResult.LINE_NUM));
+    assertEquals (7, aItem.getAsObject (CPhiveResult.V1_ERROR_LOCATION).getAsInt (CPhiveResult.COLUMN_NUM));
 
     // Still readable with phive 13
     final ValidationResultList aRead = PhiveJsonHelper.getAsValidationResultList (aJson);
@@ -165,8 +155,12 @@ public final class PhormResultHelperTest
   @Test
   public void testExceptionAsXml ()
   {
-    final IMicroElement e = PhormResultHelper.getExceptionAsXML (new IllegalStateException ("oops"),
-                                                                 CPhiveResult.EXCEPTION);
+    final IMicroElement eRoot = new MicroElement ("validationResults");
+    CommonAPIInvoker.invoke (eRoot, () -> {
+      throw new IllegalStateException ("oops");
+    });
+    final IMicroElement e = eRoot.getFirstChildElement (CPhiveResult.EXCEPTION);
+    assertNotNull (e);
     assertNull (e.getNamespaceURI ());
     assertEquals (IllegalStateException.class.getName (), e.getFirstChildElement ("class").getTextContent ());
     assertEquals ("oops", e.getFirstChildElement ("message").getTextContent ());
