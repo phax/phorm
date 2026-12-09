@@ -614,6 +614,9 @@ As an alternative to using `private-application.properties` you may also conside
 
 # News and noteworthy
 
+v3.1.2 - 2026-12-09
+* Updated to phive-rules 5.1.2
+
 v3.1.1 - 2026-12-08
 * Updated to phive 13.0.2, phive-rules 5.1.1 and ph-commons 12.9.1
 * The validation layers of the JSON and XML results are now written with the format 1.0 codecs of phive (`PhiveJsonCodecV1` / `PhiveXMLCodecV1`), extended with the format 2.0 error location - the output is unchanged
