@@ -45,8 +45,9 @@ import com.helger.telemetry.ETelemetrySpanKind;
 import com.helger.telemetry.Telemetry;
 import com.helger.telemetry.TelemetryAttributes;
 import com.helger.web.scope.IRequestWebScopeWithoutResponse;
+import com.helger.xml.microdom.IMicroDocument;
 import com.helger.xml.microdom.IMicroElement;
-import com.helger.xml.microdom.MicroElement;
+import com.helger.xml.microdom.MicroDocument;
 import com.helger.xml.microdom.serialize.MicroWriter;
 import com.helger.xml.serialize.read.DOMReader;
 import com.helger.xml.serialize.write.EXMLSerializeIndent;
@@ -138,17 +139,19 @@ public final class ApiPostDetermineDocDetails extends AbstractAPIInvoker
     if (aAcceptMimeTypes.explicitlySupportsMimeType (CMimeType.APPLICATION_XML))
     {
       // Provide response as XML
-      final IMicroElement eRoot = new MicroElement ("documentDetails");
+      final IMicroDocument aResultDoc = new MicroDocument ();
+      final IMicroElement eRoot = aResultDoc.addElement ("documentDetails");
       aDD.appendToMicroElement (eRoot);
 
       if (AppConfig.isLogResponsePayload ())
       {
         LOGGER.info (sLogPrefix +
                      "Response XML is:\n" +
-                     MicroWriter.getNodeAsString (eRoot,
+                     MicroWriter.getNodeAsString (aResultDoc,
                                                   new XMLWriterSettings ().setIndent (EXMLSerializeIndent.INDENT_AND_ALIGN)));
       }
-      aUnifiedResponse.xml (eRoot);
+
+      aUnifiedResponse.xml (aResultDoc);
     }
     else
     {
