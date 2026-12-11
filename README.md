@@ -616,9 +616,10 @@ As an alternative to using `private-application.properties` you may also conside
 
 # News and noteworthy
 
-v3.1.3 - work in progress
+v3.1.3 - 2026-12-11
 * `POST /api/determinedoctype` with `Accept: application/xml` now returns a complete XML document including the XML declaration, like all other XML responses
 * Added the new configuration property `phorm.api.response.xml.declaration.disabled` to omit the XML declaration in all XML responses (default: `false`)
+* Updated to phive-rules 5.1.3
 
 v3.1.2 - 2026-12-09
 * Updated to phive-rules 5.1.2

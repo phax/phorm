@@ -27,7 +27,7 @@ if [ $# -gt 1 ]; then
   echo "Usage: $0 [version]" >&2
   exit 2
 fi
-version=${1:-3.1.2}
+version=${1:-3.1.3}
 
 #echo Docker login
 #echo "$DOCKER_TOKEN" | docker login -u "$DOCKER_USER" --password-stdin
