@@ -72,7 +72,7 @@ docker run -d --name phorm -p 8080:8080 phelger/phorm
 - `application.docker.properties` — Docker-specific overrides
 - Config lookup rules: https://github.com/phax/ph-commons/wiki/ph-config
 
-Key settings: `phorm.api.requiredtoken` (X-Token auth value), `phorm.api.admin.token` (admin API X-Token value; admin API disabled if empty), `phorm.repositories.file` (external repository XML; none if empty), `phorm.builtinrules.enabled` (register the built-in rules; default `true`, `false` requires `phorm.repositories.file`), `phorm.api.response.onfailure.http400`, `webapp.datapath` (default: `conf/`).
+Key settings: `phorm.api.requiredtoken` (X-Token auth value), `phorm.api.admin.token` (admin API X-Token value; admin API disabled if empty), `phorm.repositories.file` (external repository XML; none if empty), `phorm.builtinrules.enabled` (register the built-in rules; default `true`, `false` requires `phorm.repositories.file`), `phorm.api.response.onfailure.http400`, `phorm.api.response.xml.declaration.disabled` (omit the XML declaration in all XML API responses; default `false`, applied via the `PhotonUnifiedResponse` XML writer settings in `AbstractAPIInvoker.apiExecute`; XML responses must therefore be passed as `IMicroDocument` to `aUnifiedResponse.xml (...)` without explicit writer settings), `webapp.datapath` (default: `conf/`).
 
 ## Code Conventions
 

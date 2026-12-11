@@ -464,6 +464,8 @@ It supports the following settings:
   The default is `true` for backwards compatibility reasons.
 * **`phorm.api.response.log.payload`**: a flag to indicate, whether the validation response should be logged in the console or not.
   The default is `false`.
+* **`phorm.api.response.xml.declaration.disabled`**: a flag to indicate, whether the XML declaration (`<?xml version="1.0" encoding="UTF-8"?>`) should be omitted in all XML responses or not.
+  The default is `false` for backwards compatibility reasons.
 * **`phorm.telemetry.enabled`**: a flag that enables in-process OpenTelemetry SDK initialisation at startup so spans and metrics are exported.
   The default is `false` — when disabled, every telemetry call inside Phorm collapses to a cheap no-op and no OTel network connection is opened.
   Set to `true` to opt in.
@@ -613,6 +615,10 @@ As an alternative to using `private-application.properties` you may also conside
    see https://github.com/phax/ph-commons/wiki/ph-config for details.
 
 # News and noteworthy
+
+v3.1.3 - work in progress
+* `POST /api/determinedoctype` with `Accept: application/xml` now returns a complete XML document including the XML declaration, like all other XML responses
+* Added the new configuration property `phorm.api.response.xml.declaration.disabled` to omit the XML declaration in all XML responses (default: `false`)
 
 v3.1.2 - 2026-12-09
 * Updated to phive-rules 5.1.2

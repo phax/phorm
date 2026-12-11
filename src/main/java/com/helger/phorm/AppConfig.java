@@ -129,6 +129,16 @@ public final class AppConfig
     return _getAsBooleanWithFallback ("phorm.api.response.log.payload", "valsvc.api.response.log.payload", false);
   }
 
+  /**
+   * @return <code>true</code> if the XML declaration (<code>&lt;?xml ...?&gt;</code>) should not be
+   *         emitted in XML API responses, <code>false</code> if it should be emitted. Default is
+   *         <code>false</code>.
+   */
+  public static boolean isResponseXMLDeclarationDisabled ()
+  {
+    return getConfig ().getAsBoolean ("phorm.api.response.xml.declaration.disabled", false);
+  }
+
   public static boolean isTelemetryEnabled ()
   {
     return getConfig ().getAsBoolean ("phorm.telemetry.enabled", false);

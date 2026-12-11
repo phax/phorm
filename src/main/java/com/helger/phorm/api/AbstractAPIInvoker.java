@@ -41,6 +41,9 @@ import com.helger.telemetry.ETelemetrySpanKind;
 import com.helger.telemetry.Telemetry;
 import com.helger.telemetry.TelemetryAttributes;
 import com.helger.web.scope.IRequestWebScopeWithoutResponse;
+import com.helger.xml.serialize.write.EXMLSerializeXMLDeclaration;
+import com.helger.xml.serialize.write.IXMLWriterSettings;
+import com.helger.xml.serialize.write.XMLWriterSettings;
 
 /**
  * Abstract base invoker for REST API
@@ -51,6 +54,7 @@ public abstract class AbstractAPIInvoker implements IAPIExecutor
 {
   public static final String HEADER_X_TOKEN = "X-Token";
   private static final Logger LOGGER = LoggerFactory.getLogger (AbstractAPIInvoker.class);
+  private static final IXMLWriterSettings XWS_NO_XML_DECLARATION = new XMLWriterSettings ().setSerializeXMLDeclaration (EXMLSerializeXMLDeclaration.IGNORE);
 
   public abstract void invokeAPI (@NonNull final IAPIDescriptor aAPIDescriptor,
                                   @NonNull @Nonempty final String sPath,
@@ -174,6 +178,8 @@ public abstract class AbstractAPIInvoker implements IAPIExecutor
 
       final PhotonUnifiedResponse aPUR = (PhotonUnifiedResponse) aUnifiedResponse;
       aPUR.setJsonWriterSettings (JsonWriterSettings.DEFAULT_SETTINGS_FORMATTED);
+      if (AppConfig.isResponseXMLDeclarationDisabled ())
+        aPUR.setXMLWriterSettings (XWS_NO_XML_DECLARATION);
       invokeAPI (aAPIDescriptor, sPath, aPathVariables, aRequestScope, aPUR);
     });
 
