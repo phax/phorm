@@ -172,7 +172,7 @@ public final class PhormOpenAPI
     final IJsonObject ret = _readJsonObject (TEMPLATE_PATH);
 
     // Same as /api/get/version - the micro version is not disclosed
-    ret.getAsObject ("info").add ("version", AppVersion.getVersion ().getAsStringMajorMinor ());
+    ret.getAsObject ("info").add ("version", AppVersion.BUILD_VERSION_PARSED.getAsStringMajorMinor ());
 
     final IJsonObject aSchemas = ret.getAsObject ("components").getAsObject ("schemas");
     for (final Map.Entry <String, IJson> aEntry : getAsComponentSchemas (_readJsonObject (CPhiveResult.JSON_SCHEMA_PATH)))

@@ -20,10 +20,8 @@ import org.jspecify.annotations.NonNull;
 
 import com.helger.annotation.concurrent.Immutable;
 import com.helger.base.exception.InitializationException;
-import com.helger.base.rt.NonBlockingProperties;
-import com.helger.base.rt.PropertiesHelper;
+import com.helger.base.version.BuildVersionInfo;
 import com.helger.base.version.Version;
-import com.helger.io.resource.ClassPathResource;
 
 /**
  * Validation Service version number
@@ -35,27 +33,42 @@ public final class AppVersion
 {
   public static final String PHORM_VERSION_FILENAME = "phorm-version.properties";
 
-  private static final String VERSION_NUMBER;
-  private static final String TIMESTAMP;
-  private static final Version VERSION;
+  /**
+   * The version number of the Phorm read from the internal properties file. Never
+   * <code>null</code>.
+   *
+   * @since 3.1.4
+   */
+  public static final String BUILD_VERSION;
+  /**
+   * The build timestamp of the Phorm read from the internal properties file. Never
+   * <code>null</code>.
+   *
+   * @since 3.1.4
+   */
+  public static final String BUILD_TIMESTAMP;
+  /**
+   * The version number of the Phorm as a parsed {@link Version}, e.g. to access only the major and
+   * minor version. A qualifier like <code>SNAPSHOT</code> is part of it. Never <code>null</code>.
+   *
+   * @since 3.1.4
+   */
+  public static final Version BUILD_VERSION_PARSED;
 
   static
   {
     // Read version number
-    final NonBlockingProperties aVersionProps = PropertiesHelper.loadProperties (ClassPathResource.getInputStream (PHORM_VERSION_FILENAME,
-                                                                                                                   AppVersion.class.getClassLoader ()));
-    if (aVersionProps == null)
-      throw new InitializationException ("Failed to read Validation Service version properties");
+    final BuildVersionInfo aInfo = BuildVersionInfo.readFromClassPath (AppVersion.class, PHORM_VERSION_FILENAME);
 
-    VERSION_NUMBER = aVersionProps.get ("version");
-    if (VERSION_NUMBER == null)
+    BUILD_VERSION = aInfo.getVersion ();
+    if (BuildVersionInfo.UNDEFINED.equals (BUILD_VERSION))
       throw new InitializationException ("Error determining Validation Service version number!");
 
-    TIMESTAMP = aVersionProps.get ("timestamp");
-    if (TIMESTAMP == null)
+    BUILD_TIMESTAMP = aInfo.getTimestamp ();
+    if (BuildVersionInfo.UNDEFINED.equals (BUILD_TIMESTAMP))
       throw new InitializationException ("Error determining Validation Service build timestamp!");
 
-    VERSION = Version.parse (VERSION_NUMBER);
+    BUILD_VERSION_PARSED = Version.parse (BUILD_VERSION);
   }
 
   private AppVersion ()
@@ -64,11 +77,13 @@ public final class AppVersion
   /**
    * @return The version number of the Phorm read from the internal properties file. Never
    *         <code>null</code>.
+   * @deprecated Use {@link #BUILD_VERSION} instead
    */
   @NonNull
+  @Deprecated (forRemoval = true, since = "3.1.4")
   public static String getVersionNumber ()
   {
-    return VERSION_NUMBER;
+    return BUILD_VERSION;
   }
 
   /**
@@ -76,20 +91,24 @@ public final class AppVersion
    *         major and minor version. A qualifier like <code>SNAPSHOT</code> is part of it. Never
    *         <code>null</code>.
    * @since 2.2.18
+   * @deprecated Use {@link #BUILD_VERSION_PARSED} instead
    */
   @NonNull
+  @Deprecated (forRemoval = true, since = "3.1.4")
   public static Version getVersion ()
   {
-    return VERSION;
+    return BUILD_VERSION_PARSED;
   }
 
   /**
    * @return The build timestamp of the Phorm read from the internal properties file. Never
    *         <code>null</code>.
+   * @deprecated Use {@link #BUILD_TIMESTAMP} instead
    */
   @NonNull
+  @Deprecated (forRemoval = true, since = "3.1.4")
   public static String getBuildTimestamp ()
   {
-    return TIMESTAMP;
+    return BUILD_TIMESTAMP;
   }
 }

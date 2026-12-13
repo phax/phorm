@@ -55,11 +55,11 @@ public class StatusXServletHandler implements IXServletSimpleHandler
   public static IJsonObject getDefaultStatusData ()
   {
     final IJsonObject aStatusData = new JsonObject ();
-    aStatusData.add ("build.timestamp", AppVersion.getBuildTimestamp ());
+    aStatusData.add ("build.timestamp", AppVersion.BUILD_TIMESTAMP);
     aStatusData.addIfNotNull ("startup.datetime",
                               PDTWebDateHelper.getAsStringXSD (AppWebAppListener.getStartupDateTime ()));
     aStatusData.add ("status.datetime", PDTWebDateHelper.getAsStringXSD (PDTFactory.getCurrentOffsetDateTimeUTC ()));
-    aStatusData.add ("version.pp", AppVersion.getVersionNumber ());
+    aStatusData.add ("version.pp", AppVersion.BUILD_VERSION);
     aStatusData.add ("version.java", SystemProperties.getJavaVersion ());
     aStatusData.add ("version.dd", DDDVersion.getVersionNumber ());
     aStatusData.add ("version.phive", CPhiveVersion.BUILD_VERSION);

@@ -31,6 +31,6 @@ public final class PhormMeterSPI extends OtelTelemetryMeterSPI
 {
   public PhormMeterSPI ()
   {
-    super (CPhormTelemetry.SCOPE_NAME, AppVersion.getVersionNumber ());
+    super (CPhormTelemetry.SCOPE_NAME, AppVersion.BUILD_VERSION);
   }
 }

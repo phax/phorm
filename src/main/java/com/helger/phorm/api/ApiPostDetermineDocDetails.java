@@ -78,7 +78,7 @@ public final class ApiPostDetermineDocDetails extends AbstractAPIInvoker
                          @NonNull final PhotonUnifiedResponse aUnifiedResponse) throws IOException
   {
     aUnifiedResponse.disableCaching ();
-    final String sLogPrefix = "[DETERMINE-" + AppVersion.getVersionNumber () + "-" + COUNTER.incrementAndGet () + "] ";
+    final String sLogPrefix = "[DETERMINE-" + AppVersion.BUILD_VERSION + "-" + COUNTER.incrementAndGet () + "] ";
 
     if (!verifyAuthOrSetForbidden (aRequestScope, aUnifiedResponse, sLogPrefix))
       return;

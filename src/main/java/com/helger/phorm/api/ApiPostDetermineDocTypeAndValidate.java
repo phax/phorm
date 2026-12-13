@@ -151,7 +151,7 @@ public class ApiPostDetermineDocTypeAndValidate extends AbstractAPIInvoker
   {
     aUnifiedResponse.disableCaching ();
     final String sLogPrefix = "[DD+VALIDATE-" +
-                              AppVersion.getVersionNumber () +
+                              AppVersion.BUILD_VERSION +
                               "-" +
                               COUNTER.incrementAndGet () +
                               "] ";

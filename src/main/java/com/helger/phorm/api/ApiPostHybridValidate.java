@@ -415,7 +415,7 @@ public class ApiPostHybridValidate extends AbstractAPIInvoker
   {
     aUnifiedResponse.disableCaching ();
     final String sLogPrefix = "[HYBRID-VALIDATE-" +
-                              AppVersion.getVersionNumber () +
+                              AppVersion.BUILD_VERSION +
                               "-" +
                               COUNTER.incrementAndGet () +
                               "] ";

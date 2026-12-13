@@ -94,7 +94,7 @@ public class ApiPostValidate extends AbstractAPIInvoker
                          @NonNull final PhotonUnifiedResponse aUnifiedResponse) throws IOException
   {
     aUnifiedResponse.disableCaching ();
-    final String sLogPrefix = "[VALIDATE-" + AppVersion.getVersionNumber () + "-" + COUNTER.incrementAndGet () + "] ";
+    final String sLogPrefix = "[VALIDATE-" + AppVersion.BUILD_VERSION + "-" + COUNTER.incrementAndGet () + "] ";
 
     if (!verifyAuthOrSetForbidden (aRequestScope, aUnifiedResponse, sLogPrefix))
       return;

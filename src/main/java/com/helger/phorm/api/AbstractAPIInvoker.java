@@ -174,7 +174,7 @@ public abstract class AbstractAPIInvoker implements IAPIExecutor
       aSpan.setAttribute (CPhormTelemetry.ATTR_ENDPOINT, sEndpoint)
            .setAttribute (CPhormTelemetry.ATTR_HTTP_METHOD, sHttpMethod)
            .setAttribute (CPhormTelemetry.ATTR_HTTP_ROUTE, sRoute)
-           .setAttribute (CPhormTelemetry.ATTR_APP_VERSION, AppVersion.getVersionNumber ());
+           .setAttribute (CPhormTelemetry.ATTR_APP_VERSION, AppVersion.BUILD_VERSION);
 
       final PhotonUnifiedResponse aPUR = (PhotonUnifiedResponse) aUnifiedResponse;
       aPUR.setJsonWriterSettings (JsonWriterSettings.DEFAULT_SETTINGS_FORMATTED);

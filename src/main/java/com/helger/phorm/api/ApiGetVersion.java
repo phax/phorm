@@ -65,7 +65,7 @@ public class ApiGetVersion extends AbstractAPIInvoker
                          @NonNull final PhotonUnifiedResponse aUnifiedResponse) throws IOException
   {
     final String sLogPrefix = "[GetVersion] ";
-    final Version aVersion = AppVersion.getVersion ();
+    final Version aVersion = AppVersion.BUILD_VERSION_PARSED;
 
     final AcceptMimeTypeList aAcceptMimeTypes = RequestHelper.getAcceptMimeTypes (aRequestScope.getRequest ());
     if (aAcceptMimeTypes.explicitlySupportsMimeType (CMimeType.TEXT_PLAIN))
