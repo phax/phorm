@@ -22,12 +22,12 @@
 # The Dockerfile downloads the released version from the GitHub release - a local build is never used.
 
 # Usage: build-all.sh [version]
-#   version  The released version to build - default: 3.1.1
+#   version  The released version to build - default: 3.1.4
 if [ $# -gt 1 ]; then
   echo "Usage: $0 [version]" >&2
   exit 2
 fi
-version=${1:-3.1.3}
+version=${1:-3.1.4}
 
 #echo Docker login
 #echo "$DOCKER_TOKEN" | docker login -u "$DOCKER_USER" --password-stdin
@@ -38,5 +38,5 @@ echo Starting buildx
 docker buildx rm phorm || true
 docker buildx create --name phorm --driver docker-container
 
-docker buildx build --builder phorm --platform=linux/amd64,linux/arm64 --push --pull --build-arg VERSION=$version -t phelger/phorm:$version -t phelger/phorm:latest -f ../Dockerfile ..
-docker buildx build --builder phorm --platform=linux/arm64 --push --pull --build-arg VERSION=$version -t phelger/phorm-arm64:$version -t phelger/phorm-arm64:latest -f ../Dockerfile ..
+docker buildx build --builder phorm --platform=linux/amd64,linux/arm64 --push --pull --build-arg VERSION="$version" -t phelger/phorm:"$version" -t phelger/phorm:latest -f ../Dockerfile ..
+docker buildx build --builder phorm --platform=linux/arm64 --push --pull --build-arg VERSION="$version" -t phelger/phorm-arm64:"$version" -t phelger/phorm-arm64:latest -f ../Dockerfile ..
